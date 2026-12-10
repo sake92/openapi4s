@@ -53,7 +53,7 @@ class SttpClientGeneratorSuite extends munit.FunSuite {
     )
     assert(petClientSrc.contains("uri\"$baseUrl/pet/$petId\""))
     assert(petClientSrc.contains(".header(\"api_key\", api_key)"))
-    assert(petClientSrc.contains("trace.fold(req)(v => req.header(\"trace\", v))"))
+    assert(petClientSrc.contains(".header(\"trace\", trace)"))
     assert(petClientSrc.contains(".response(asJson[Pet])"))
 
     // required + optional query params (enum query param falls back to String)

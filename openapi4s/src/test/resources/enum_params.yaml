@@ -1,0 +1,69 @@
+openapi: 3.0.3
+info:
+  title: Enum params
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /orders/{status}/{inlineStatus}:
+    get:
+      tags: [orders]
+      operationId: listOrders
+      parameters:
+        - name: status
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: inlineStatus
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [a, b]
+        - name: region
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/Region'
+        - name: X-Region
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/Region'
+        - name: X-Opt-Region
+          in: header
+          required: false
+          schema:
+            $ref: '#/components/schemas/Region'
+        - name: X-Limit
+          in: header
+          required: false
+          schema:
+            type: integer
+            format: int32
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+components:
+  schemas:
+    OrderStatus:
+      type: string
+      enum: [open, in-progress]
+    Region:
+      type: string
+      enum: [eu-west, us]
+    Order:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'

@@ -153,7 +153,7 @@ class SttpClientGenerator(
     val httpMethod = Term.Name(pathDef.method.toLowerCase)
     var reqTerm: Term = Term.Apply(Term.Select(Term.Name("basicRequest"), httpMethod), List(uriTerm))
     pathDef.headerParams.filter(_.required).foreach { hp =>
-      reqTerm = q"${reqTerm}.header(${Lit.String(hp.name)}, ${ScalaIdents.termName(hp.name)})"
+      reqTerm = q"${reqTerm}.header(${Lit.String(hp.name)}, ${headerValue(hp, ScalaIdents.termName(hp.name))})"
     }
     bodyParamOpt.foreach { case (bodyParam, _) =>
       val bodyTerm = ScalaIdents.termName(bodyParam)
@@ -162,20 +162,26 @@ class SttpClientGenerator(
     }
     reqTerm = q"${reqTerm}.response(${responseAsExpr(pathDef)})"
 
-    // optional headers are applied via fold, keeping the request immutable
-    val optionalHeaderFolds = pathDef.headerParams.filterNot(_.required)
-    val foldExpr = optionalHeaderFolds.foldRight[Term](q"req") { (hp, acc) =>
-      q"""${ScalaIdents.termName(hp.name)}.fold(${acc})(v => req.header(${Lit.String(hp.name)}, v))"""
+    // optional headers use sttp's header(name, Option[String]) overload, which skips None
+    pathDef.headerParams.filterNot(_.required).foreach { hp =>
+      val name = ScalaIdents.termName(hp.name)
+      val value = headerValue(hp, q"v")
+      val optValue = if (value.structure == q"v".structure) name else q"${name}.map(v => ${value})"
+      reqTerm = q"${reqTerm}.header(${Lit.String(hp.name)}, ${optValue})"
     }
 
     val resTpe = responseType(pathDef)
-    val bodyStmts =
-      if (optionalHeaderFolds.isEmpty) List(reqTerm)
-      else List(q"val req = ${reqTerm}", foldExpr)
-
     q"""def ${Term.Name(methodName)}(..${params.toList}): Request[Either[ResponseException[String], ${resTpe}]] = {
-          ..${bodyStmts}
+          ${reqTerm}
         }"""
+  }
+
+  /** sttp headers take String values. Non-String params (numbers, enums, UUIDs...) go through `toString`; enum cases
+    * are named after their wire values, so that yields the right value.
+    */
+  private def headerValue(hp: HeaderParam, value: Term): Term = {
+    val tpe = resolveParamType(hp.schema, allowNullable = false, s"header param '${hp.name}'").getOrElse(t"String")
+    if (tpe.structure == t"String".structure) value else q"${value}.toString"
   }
 
   private def responseAsExpr(pathDef: PathDefinition): Term = {

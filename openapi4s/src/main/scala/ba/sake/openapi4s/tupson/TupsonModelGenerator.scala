@@ -38,7 +38,9 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           Set("Instant") -> q"import java.time.Instant",
           Set("UUID") -> q"import java.util.UUID",
           Set("JsonRW", "discriminator", "Json") -> q"import ba.sake.tupson.*",
-          Set("Validator") -> q"import ba.sake.validson.Validator"
+          Set("Validator") -> q"import ba.sake.validson.Validator",
+          Set("QueryStringRW") -> q"import ba.sake.querson.QueryStringRW",
+          Set("FromPathParam") -> q"import ba.sake.sharaf.routing.FromPathParam"
         )
         val modelImports = importCandidates.collect {
           case (names, statement) if names.exists(referencedNames.contains) => statement
@@ -133,7 +135,10 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           }
         )
         List(
-          q"""enum ${typeName} derives JsonRW { ${enumCaseDefs} } """
+          if (config.framework == "sharaf")
+            // so Sharaf can take them directly as query and path params
+            q"""enum ${typeName} derives JsonRW, QueryStringRW, FromPathParam { ${enumCaseDefs} } """
+          else q"""enum ${typeName} derives JsonRW { ${enumCaseDefs} } """
         )
       case oneOfSchema: SchemaDefinition.OneOf if oneOfSchema.discriminatorPropertyName.isDefined =>
         val oneOfCases = oneOfSchema.schemas.flatMap {

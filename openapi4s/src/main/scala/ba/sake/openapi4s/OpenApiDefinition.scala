@@ -65,7 +65,7 @@ object OpenApiDefinition extends LazyLogging {
           NamedSchemaDefinitions(Seq.empty)
       }
       val pathsResolver = new PathDefinitionsResolver(schemaDefinitionResolver)
-      val pathDefinitions = pathsResolver.resolve(openApi.getPaths)
+      val pathDefinitions = pathsResolver.resolve(openApi.getPaths, namedSchemaDefinitions)
       val componentResponses = Option(openApi.getComponents)
         .flatMap(c => Option(c.getResponses))
         .map(_.asScala.toMap)

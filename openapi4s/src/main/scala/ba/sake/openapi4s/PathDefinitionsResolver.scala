@@ -15,7 +15,13 @@ class PathDefinitionsResolver(
 
   private val ApplicationJson = "application/json"
 
-  def resolve(paths: Paths): PathDefinitions = {
+  def resolve(
+      paths: Paths,
+      namedSchemas: NamedSchemaDefinitions = NamedSchemaDefinitions(Seq.empty)
+  ): PathDefinitions = {
+    val namedEnums = namedSchemas.defs.collect { case SchemaDefinition.Named(name, _: SchemaDefinition.Enum) =>
+      name
+    }.toSet
     val pathDefs = Option(paths)
       .map(_.asScala)
       .getOrElse(Map.empty)
@@ -93,7 +99,7 @@ class PathDefinitionsResolver(
                   param.getSchema,
                   s"path ${method} '${pathKey}' path param '${param.getName}'"
                 )
-                if (!isAllowedPathParamSchema(paramSchema))
+                if (!isAllowedPathParamSchema(paramSchema, namedEnums))
                   throw new UnsupportedSchemaException(
                     s"Path param schema not allowed: ${paramSchema} (probably an object or array). " +
                       s"Param name: ${param.getName} in ${method} ${pathKey}"
@@ -235,8 +241,9 @@ class PathDefinitionsResolver(
     fromOperations ++ fromComponents
   }
 
+  /** Primitives and enums. A `$ref` is allowed only when it points to a named string enum. */
   @tailrec
-  private def isAllowedPathParamSchema(schema: SchemaDefinition): Boolean = schema match {
+  private def isAllowedPathParamSchema(schema: SchemaDefinition, namedEnums: Set[String]): Boolean = schema match {
     case _: SchemaDefinition.Str           => true
     case _: SchemaDefinition.Password      => true
     case _: SchemaDefinition.Email         => true
@@ -249,12 +256,12 @@ class PathDefinitionsResolver(
     case _: SchemaDefinition.Uuid          => true
     case _: SchemaDefinition.Date          => true
     case _: SchemaDefinition.DateTime      => true
-    case SchemaDefinition.Opt(innerSchema) => isAllowedPathParamSchema(innerSchema)
+    case SchemaDefinition.Opt(innerSchema) => isAllowedPathParamSchema(innerSchema, namedEnums)
     case _: SchemaDefinition.Enum          => true
     case _: SchemaDefinition.EnumLiterals  => true
     case _: SchemaDefinition.Const         => true
     case SchemaDefinition.Arr(_, _, _, _)  => false
-    case _: SchemaDefinition.Ref           => false
+    case SchemaDefinition.Ref(name)        => namedEnums.contains(name)
     case _: SchemaDefinition.Named         => false
     case _: SchemaDefinition.Obj           => false
     case _: SchemaDefinition.MapObj        => false
