@@ -190,12 +190,31 @@ class OpenApiGeneratorSuite extends munit.FunSuite {
     assert(generatedFiles.exists(_.startsWith("clients/PetClient.scala")))
     assert(!generatedFiles.exists(_.startsWith("clients/StoreClient.scala")))
     assert(!generatedFiles.exists(_.startsWith("clients/DefaultClient.scala")))
-    // models are unaffected (all still generated)
+    // only models reachable from Pet operations are generated
     val modelFiles = generatedFiles.filter(_.startsWith("models/"))
-    assert(modelFiles.nonEmpty)
-    assert(modelFiles.exists(_.endsWith("Pet.scala")))
-    assert(modelFiles.exists(_.endsWith("Order.scala")))
+    assert(modelFiles.exists(_.endsWith("/Pet.scala")))
+    assert(!modelFiles.exists(_.endsWith("/Order.scala")))
     printGeneratedSources(baseFolder.resolve("pkg"))
+  }
+
+  test("--allModels generates all models even with --tags") {
+    val baseFolder = Files.createTempDirectory("openapi4s-tags-all-models")
+    val config = OpenApiWriter.Config(
+      url = TestUtils.getResourceUrl("sttp_client.yaml"),
+      baseFolder = baseFolder,
+      basePackage = "pkg",
+      models = "tupson",
+      framework = "none",
+      client = "sttp",
+      tags = Some(List("Pet")),
+      allModels = true
+    )
+    OpenApiWriter(config).write()
+    val generatedFiles = listScalaFiles(baseFolder.resolve("pkg"))
+    assert(!generatedFiles.exists(_.startsWith("clients/StoreClient.scala")))
+    val modelFiles = generatedFiles.filter(_.startsWith("models/"))
+    assert(modelFiles.exists(_.endsWith("/Pet.scala")))
+    assert(modelFiles.exists(_.endsWith("/Order.scala")))
   }
 
   test("composed generator should reject unknown client backend") {

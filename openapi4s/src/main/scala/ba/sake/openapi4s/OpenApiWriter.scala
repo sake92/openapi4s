@@ -38,20 +38,21 @@ class OpenApiWriter private (
     logger.debug(
       s"Started generating OpenApi for '${config.url}' with models='${config.models}', framework='${config.framework}', validation='${config.validation}', client='${config.client}' ..."
     )
-    val (validationSources, validationTypeMap) = validationBackend.generate(config, openapiDefinition)
-    val modelSources = modelBackend.generator(config, openapiDefinition, validationTypeMap).generate()
-    val modelContract = modelBackend.contract(config)
     val serverDefinition = OpenApiWriter.filterByTags(
       openapiDefinition,
       config.serverTags.orElse(config.tags),
       config.serverExcludeTags.orElse(config.excludeTags)
     )
-    val frameworkSources = frameworkBackend.generator(config, serverDefinition, modelContract).generate()
     val clientDefinition = OpenApiWriter.filterByTags(
       openapiDefinition,
       config.clientTags.orElse(config.tags),
       config.clientExcludeTags.orElse(config.excludeTags)
     )
+    val modelDefinition = OpenApiWriter.modelDefinition(config, openapiDefinition)
+    val (validationSources, validationTypeMap) = validationBackend.generate(config, modelDefinition)
+    val modelSources = modelBackend.generator(config, modelDefinition, validationTypeMap).generate()
+    val modelContract = modelBackend.contract(config)
+    val frameworkSources = frameworkBackend.generator(config, serverDefinition, modelContract).generate()
     val clientSources = clientBackend.generator(config, clientDefinition, modelContract).generate()
     val packagePath = config.basePackage.replaceAll("\\.", "/")
     val adaptedGenSourceFiles = (validationSources ++ modelSources ++ frameworkSources ++ clientSources).map { gsf =>
@@ -146,8 +147,41 @@ object OpenApiWriter extends LazyLogging {
       serverTags: Option[List[String]] = None,
       serverExcludeTags: Option[List[String]] = None,
       clientTags: Option[List[String]] = None,
-      clientExcludeTags: Option[List[String]] = None
+      clientExcludeTags: Option[List[String]] = None,
+      /** When tag filters are set, only models reachable from the selected operations (plus error response models) are
+        * generated. Set to `true` to generate all models regardless of tag filters.
+        */
+      allModels: Boolean = false
   )
+
+  /** The definition used for model (and validation) generation.
+    *
+    * Without any effective tag filter (or with `allModels`), all models are kept. Otherwise only models reachable from
+    * the selected operations are kept: the union of server and client operations (or the `tags`/`excludeTags` selection
+    * when generating models only), plus models of error responses, which are always needed.
+    */
+  private[openapi4s] def modelDefinition(config: Config, definition: OpenApiDefinition): OpenApiDefinition = {
+    val serverActive = FrameworkBackendId.fromString(config.framework) != FrameworkBackendId.NoFramework
+    val clientActive = ClientBackendId.fromString(config.client) != ClientBackendId.NoClient
+    val serverFilter = (config.serverTags.orElse(config.tags), config.serverExcludeTags.orElse(config.excludeTags))
+    val clientFilter = (config.clientTags.orElse(config.tags), config.clientExcludeTags.orElse(config.excludeTags))
+    val activeFilters =
+      if (!serverActive && !clientActive) List((config.tags, config.excludeTags))
+      else List(serverFilter).filter(_ => serverActive) ++ List(clientFilter).filter(_ => clientActive)
+    val isFiltered = activeFilters.exists { case (include, exclude) => include.isDefined || exclude.isDefined }
+    if (config.allModels || !isFiltered) definition
+    else {
+      val operations = activeFilters
+        .flatMap { case (include, exclude) => filterByTags(definition, include, exclude).pathDefinitions.defs }
+        .distinctBy(op => (op.method, op.path))
+      val minimized = ModelReachability.minimize(definition, operations)
+      logger.info(
+        s"Generating ${minimized.namedSchemaDefinitions.defs.size} of ${definition.namedSchemaDefinitions.defs.size} " +
+          "models (reachable from selected tags + error responses). Use allModels to generate all."
+      )
+      minimized
+    }
+  }
 
   /** Keeps only path definitions whose tag is in `include` (if set) and not in `exclude` (exclude wins).
     * Case-insensitive.

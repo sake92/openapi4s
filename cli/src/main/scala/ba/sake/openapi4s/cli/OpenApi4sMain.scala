@@ -3,7 +3,7 @@ package ba.sake.openapi4s.cli
 import ba.sake.openapi4s.OpenApiWriter
 
 import java.nio.file.Paths
-import mainargs.{main, arg, ParserForMethods}
+import mainargs.{main, arg, Flag, ParserForMethods}
 
 object OpenApi4sMain {
 
@@ -38,6 +38,10 @@ object OpenApi4sMain {
       clientTags: String = "",
       @arg(doc = "Comma-separated tags to exclude from the client only. Overrides --excludeTags.")
       clientExcludeTags: String = "",
+      @arg(doc =
+        "Generate all models even when tag filters are set. By default, with tag filters only models used by the selected operations (plus error response models) are generated."
+      )
+      allModels: Flag,
       @arg(doc = "Log level: trace, debug, info, warn, error or off. Default is info; logs go to stderr.")
       logLevel: String = "info"
   ) = {
@@ -64,7 +68,8 @@ object OpenApi4sMain {
         serverTags = parseTags(serverTags),
         serverExcludeTags = parseTags(serverExcludeTags),
         clientTags = parseTags(clientTags),
-        clientExcludeTags = parseTags(clientExcludeTags)
+        clientExcludeTags = parseTags(clientExcludeTags),
+        allModels = allModels.value
       )
     )
     writer.write()

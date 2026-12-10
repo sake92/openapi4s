@@ -7,6 +7,7 @@ import ba.sake.openapi4s.exceptions.{UnsupportedSchemaDefinitionException, Unsup
 import scala.annotation.tailrec
 import scala.jdk.CollectionConverters._
 import io.swagger.v3.oas.models.Paths
+import io.swagger.v3.oas.models.responses.ApiResponse
 
 class PathDefinitionsResolver(
     schemaDefinitionResolver: SchemaDefinitionResolver
@@ -191,6 +192,47 @@ class PathDefinitionsResolver(
       }
       .toList
     PathDefinitions(pathDefs)
+  }
+
+  /** Schemas of all error responses (4xx, 5xx, `default`) of every operation, plus all `components.responses`. */
+  def resolveErrorSchemas(paths: Paths, componentResponses: Map[String, ApiResponse]): List[SchemaDefinition] = {
+    def isErrorKey(key: String): Boolean =
+      key == "default" || key.headOption.exists(c => c == '4' || c == '5')
+    def responseSchemas(response: ApiResponse, context: String): List[SchemaDefinition] =
+      Option(response)
+        .flatMap(r => Option(r.getContent))
+        .map(_.asScala.toList)
+        .getOrElse(List.empty)
+        .flatMap { case (mediaTypeKey, mediaType) =>
+          Option(mediaType).flatMap(mt => Option(mt.getSchema)).flatMap { schema =>
+            try Some(schemaDefinitionResolver.resolveSchema(schema, s"${context} (${mediaTypeKey})"))
+            catch {
+              case e: UnsupportedSchemaDefinitionException =>
+                logger.debug(s"Skipping unsupported error response schema at ${context}: ${e.getMessage}")
+                None
+            }
+          }
+        }
+    val fromOperations = Option(paths)
+      .map(_.asScala.toList)
+      .getOrElse(List.empty)
+      .flatMap { case (pathKey, pathItem) =>
+        Option(pathItem.readOperationsMap).map(_.asScala.toList).getOrElse(List.empty).flatMap {
+          case (method, operation) =>
+            Option(operation.getResponses)
+              .map(_.asScala.toList)
+              .getOrElse(List.empty)
+              .collect {
+                case (responseKey, response) if isErrorKey(responseKey) =>
+                  responseSchemas(response, s"path ${method} '${pathKey}' error response ${responseKey}")
+              }
+              .flatten
+        }
+      }
+    val fromComponents = componentResponses.toList.flatMap { case (name, response) =>
+      responseSchemas(response, s"components response '${name}'")
+    }
+    fromOperations ++ fromComponents
   }
 
   @tailrec

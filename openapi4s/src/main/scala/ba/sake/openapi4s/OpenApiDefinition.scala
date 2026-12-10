@@ -8,7 +8,11 @@ import io.swagger.parser.OpenAPIParser
 case class OpenApiDefinition(
     namedSchemaDefinitions: NamedSchemaDefinitions,
     pathDefinitions: PathDefinitions,
-    servers: List[String] = List.empty
+    servers: List[String] = List.empty,
+    /** Schemas of error responses (4xx, 5xx, `default`) across the whole spec, plus `components.responses`. Models
+      * reachable from these are always generated, even when filtering by tags.
+      */
+    errorSchemas: List[SchemaDefinition] = List.empty
 ) extends LazyLogging {
   // make OneOf-s come first!
   def normalized: OpenApiDefinition = {
@@ -62,10 +66,15 @@ object OpenApiDefinition extends LazyLogging {
       }
       val pathsResolver = new PathDefinitionsResolver(schemaDefinitionResolver)
       val pathDefinitions = pathsResolver.resolve(openApi.getPaths)
+      val componentResponses = Option(openApi.getComponents)
+        .flatMap(c => Option(c.getResponses))
+        .map(_.asScala.toMap)
+        .getOrElse(Map.empty)
+      val errorSchemas = pathsResolver.resolveErrorSchemas(openApi.getPaths, componentResponses)
       val servers = Option(openApi.getServers)
         .map(_.asScala.toList.flatMap(server => Option(server.getUrl)))
         .getOrElse(List.empty)
-      OpenApiDefinition(namedSchemaDefinitions, pathDefinitions, servers).normalized
+      OpenApiDefinition(namedSchemaDefinitions, pathDefinitions, servers, errorSchemas).normalized
     }
   }
 }
