@@ -11,7 +11,8 @@ import org.apache.commons.text.CaseUtils
 import ba.sake.regenesca._
 import ba.sake.openapi4s.exceptions.UnsupportedSchemaException
 
-/** Generates sttp client4 HTTP clients. One `XClient` class per OpenAPI tag, methods per operation.
+/** Generates sttp client4 HTTP clients. One `XClient` class per OpenAPI tag, methods per operation, plus a shared
+  * `Servers` object with the spec's server URLs.
   *
   * Generated code targets sttp client4 (verified against 4.0.x):
   *   - `import sttp.client4.*`, `import sttp.client4.circe.*`
@@ -28,10 +29,29 @@ class SttpClientGenerator(
 
   override def generate(): Seq[GeneratedFileSource] = {
     val groupedByTag = openApiDefinition.pathDefinitions.defs.groupBy(_.getTag)
-    groupedByTag.flatMap { case (tag, pathDefinitions) =>
+    val clientSources = groupedByTag.flatMap { case (tag, pathDefinitions) =>
       generateClientSources(tag, pathDefinitions)
     }.toList
+    generateServersSource().toList ++ clientSources
   }
+
+  /** One shared `Servers` object holding the spec's top-level server URLs (`server1`, `server2`, ...). */
+  private def generateServersSource(): Option[GeneratedFileSource] =
+    Option.when(openApiDefinition.servers.nonEmpty) {
+      val serverVals = openApiDefinition.servers.zipWithIndex.map { case (url, idx) =>
+        q"val ${Pat.Var(Term.Name(s"server${idx + 1}"))}: String = ${Lit.String(url)}"
+      }
+      val pkg = generatePkgSelect(s"${config.basePackage}.clients")
+      GeneratedFileSource(
+        Paths.get("clients/Servers.scala"),
+        source"""
+        // generated with OpenApi4s
+        package ${pkg} {
+            object Servers { ..${serverVals} }
+        }
+        """
+      )
+    }
 
   private def generateClientSources(
       tag: String,
@@ -43,12 +63,6 @@ class SttpClientGenerator(
     val methodDefs = pathDefinitions.map { pathDef =>
       generateMethodDef(pathDef, takenMethodNames)
     }
-    val serverVals = openApiDefinition.servers.zipWithIndex.map { case (url, idx) =>
-      q"val ${Pat.Var(Term.Name(s"server${idx + 1}"))}: String = ${Lit.String(url)}"
-    }
-    val companionObj = Option
-      .when(serverVals.nonEmpty)(q"object ${Term.Name(clientName)} { ..${serverVals} }")
-      .toList
     val pkg = generatePkgSelect(s"${config.basePackage}.clients")
     List(
       GeneratedFileSource(
@@ -57,7 +71,6 @@ class SttpClientGenerator(
         // generated with OpenApi4s
         package ${pkg} {
             ..${generateImports()}
-            ..${companionObj}
             class ${clientTypeName}(baseUrl: String) {
                 ..${methodDefs}
             }

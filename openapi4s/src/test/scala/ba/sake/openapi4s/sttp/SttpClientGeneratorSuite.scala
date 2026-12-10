@@ -21,19 +21,29 @@ class SttpClientGeneratorSuite extends munit.FunSuite {
   private def generate(): Seq[GeneratedFileSource] =
     new SttpClientGenerator(config, openapiDefinition, modelContract).generate()
 
-  test("generate() should generate one client per tag, with server constants") {
+  test("generate() should generate one client per tag, plus a shared Servers object") {
     val sources = generate()
     TestUtils.printGeneratedSources("sttp client sources for sttp_client.yaml", sources)
     val fileNames = sources.map(_.file.toString)
     assertEquals(
       fileNames.sorted,
-      List("clients/DefaultClient.scala", "clients/PetClient.scala", "clients/StoreClient.scala")
+      List(
+        "clients/DefaultClient.scala",
+        "clients/PetClient.scala",
+        "clients/Servers.scala",
+        "clients/StoreClient.scala"
+      )
     )
 
+    val serversSrc = sources.find(_.file.toString == "clients/Servers.scala").get.source.syntax
+    assert(serversSrc.contains("package mypkg.clients"))
+    assert(serversSrc.contains("object Servers {"))
+    assert(serversSrc.contains("val server1: String = \"http://petstore.swagger.io/v1\""))
+    assert(serversSrc.contains("val server2: String = \"http://petstore.swagger.io/v2\""))
+
     val petClientSrc = sources.find(_.file.toString == "clients/PetClient.scala").get.source.syntax
-    assert(petClientSrc.contains("object PetClient {"))
-    assert(petClientSrc.contains("val server1: String = \"http://petstore.swagger.io/v1\""))
-    assert(petClientSrc.contains("val server2: String = \"http://petstore.swagger.io/v2\""))
+    assert(!petClientSrc.contains("object PetClient"))
+    assert(!petClientSrc.contains("server1"))
     assert(petClientSrc.contains("class PetClient(baseUrl: String) {"))
     assert(petClientSrc.contains("package mypkg.clients"))
     assert(petClientSrc.contains("import sttp.client4._"))
