@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="How OpenAPI schemas and operations map to Scala 3 code">
+  <title>Generated code | OpenAPI4s Documentation</title>
+  <link rel="icon" href="https://sake92.github.io/openapi4s/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/openapi4s/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/openapi4s/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/openapi4s/tutorials">Tutorials</a> <a href="https://sake92.github.io/openapi4s/howtos">How-Tos</a> <a href="https://sake92.github.io/openapi4s/reference">Reference</a> <a href="https://sake92.github.io/openapi4s/explanation">Explanation</a>
+    </div>
+    <form action="https://sake92.github.io/openapi4s/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="generated-code">Generated code<a href="#generated-code" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <h2 id="schemas">Schemas<a href="#schemas" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Each named schema (an entry in <code>components.schemas</code>, a JSON Schema file, or a <code>$defs</code> entry) becomes a file in <code>models</code>.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Schema</th>
+        <th>Scala</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>object</code> with <code>properties</code></td>
+        <td><code>case class</code></td>
+       </tr>
+       <tr>
+        <td>property not in <code>required</code></td>
+        <td><code>Option[T]</code></td>
+       </tr>
+       <tr>
+        <td><code>string</code> enum</td>
+        <td><code>enum</code></td>
+       </tr>
+       <tr>
+        <td><code>oneOf</code> of <code>$ref</code>s</td>
+        <td>a sealed type with one case per referenced model; <code>discriminator</code> and its <code>mapping</code> are used when present</td>
+       </tr>
+       <tr>
+        <td><code>allOf</code></td>
+        <td>one <code>case class</code> with the merged properties</td>
+       </tr>
+       <tr>
+        <td><code>$ref</code></td>
+        <td>the referenced model's type</td>
+       </tr>
+       <tr>
+        <td><code>array</code></td>
+        <td><code>Seq[T]</code>, or <code>Set[T]</code> with <code>uniqueItems: true</code></td>
+       </tr>
+       <tr>
+        <td><code>object</code> with <code>additionalProperties</code></td>
+        <td><code>Map[String, T]</code></td>
+       </tr>
+       <tr>
+        <td><code>string</code></td>
+        <td><code>String</code> (also for <code>password</code>, <code>email</code> and <code>byte</code> formats)</td>
+       </tr>
+       <tr>
+        <td><code>string</code>, format <code>uuid</code></td>
+        <td><code>UUID</code></td>
+       </tr>
+       <tr>
+        <td><code>string</code>, format <code>date</code></td>
+        <td><code>LocalDate</code></td>
+       </tr>
+       <tr>
+        <td><code>string</code>, format <code>date-time</code></td>
+        <td><code>Instant</code></td>
+       </tr>
+       <tr>
+        <td><code>integer</code></td>
+        <td><code>Long</code> (<code>Int</code> with format <code>int32</code>)</td>
+       </tr>
+       <tr>
+        <td><code>number</code></td>
+        <td><code>Double</code> (<code>Float</code> with format <code>float</code>)</td>
+       </tr>
+       <tr>
+        <td><code>boolean</code></td>
+        <td><code>Boolean</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <p>Codecs are derived next to each model: <code>derives JsonRW</code> for Tupson, or a <code>given Codec</code> for Circe. Constraints become Validson validators for Tupson models, or Iron refined types with <code>--validation iron</code>.</p>
+     <h2 id="operations">Operations<a href="#operations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Operations are grouped by their <strong>first tag</strong>. Untagged operations go to a <code>Default</code> group. Each group becomes one class:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Backend</th>
+        <th>Class</th>
+        <th>One per operation</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>http4s</td>
+        <td><code>routes/&lt;Tag&gt;Routes</code> with <code>def routes: HttpRoutes[IO]</code></td>
+        <td>a <code>case</code> that returns <code>501 Not Implemented</code></td>
+       </tr>
+       <tr>
+        <td>Sharaf</td>
+        <td><code>controllers/&lt;Tag&gt;Controller</code> with <code>def routes: Routes</code></td>
+        <td>a <code>case</code> that returns <code>501 Not Implemented</code></td>
+       </tr>
+       <tr>
+        <td>sttp</td>
+        <td><code>clients/&lt;Tag&gt;Client(baseUrl: String)</code></td>
+        <td>a method named after <code>operationId</code> that returns an sttp <code>Request</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <p>Server cases decode the request body and query parameters for you. Replace the <code>501</code> response with your implementation.</p>
+     <h2 id="servers">Servers<a href="#servers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>With <code>--client sttp</code>, the document's top-level <code>servers</code> become constants in one shared object:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Servers</span> </span>{
+  <span class="hljs-keyword">val</span> server1: <span class="hljs-type">String</span> = <span class="hljs-string">"https://api.example.com"</span>
+  <span class="hljs-keyword">val</span> server2: <span class="hljs-type">String</span> = <span class="hljs-string">"https://staging.example.com"</span>
+}
+</code></pre>
+     <p>Pass one of them, or any other URL, to a client's constructor: <code>PetsClient(Servers.server1)</code>.</p>
+     <h2 id="placeholders-to-fill-in">Placeholders to fill in<a href="#placeholders-to-fill-in" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Besides route bodies, the generator emits <code>???</code> where it can't produce a working implementation. For example, http4s query parameters of types without a built-in decoder (UUIDs, dates, enums) get:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// <span class="hljs-doctag">TODO:</span> implement query parameter decoding</span>
+<span class="hljs-keyword">given</span> <span class="hljs-type">QueryParamDecoder</span>[<span class="hljs-type">PetStatus</span>] = ???
+</code></pre>
+     <p>The <a href="https://sake92.github.io/openapi4s/reference/limitations.html">limitations</a> list the other cases.</p>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#generated-code">Generated code</a>
+         <ul>
+          <li><a href="#schemas">Schemas</a></li>
+          <li><a href="#operations">Operations</a></li>
+          <li><a href="#servers">Servers</a></li>
+          <li><a href="#placeholders-to-fill-in">Placeholders to fill in</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/openapi4s/scripts/code-copy.js"></script>
+ </body>
+</html>

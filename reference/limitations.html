@@ -40,13 +40,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="limitations">Limitations<a href="#limitations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <ul>
-      <li>Payload generation is JSON-only.</li>
-      <li>JSON Schema input is model-only. It may be one <code>.json</code> file, a directory of schemas, or a single HTTP(S) URL. Remote schemas are fetched without authentication, resolve references against the document URL (not <code>$id</code>), and may only reference other HTTP(S) schemas.</li>
-      <li>Incremental generation is additive; it does not automatically delete Scala code after contract removals or renames.</li>
-      <li>http4s query parameters use typed DSL matchers. Unsupported decoder types such as UUIDs, dates and named enums receive one explicit <code>given QueryParamDecoder[T] = ???</code> to implement.</li>
-      <li>Missing required or malformed http4s query parameters do not match the route, following http4s DSL behavior.</li>
-      <li>Non-repeated array query encodings and query-parameter schema validation are not implemented.</li>
-      <li>The sttp backend does not yet generate auth/security schemes, multipart bodies, streaming, or non-JSON content types.</li>
+      <li>Payloads are <strong>JSON only</strong>.</li>
+      <li><strong>JSON Schema input generates models only.</strong> It can be one <code>.json</code> file, a directory of schemas, or a single HTTP(S) URL. Remote schemas are fetched <strong>without authentication</strong>, references are resolved against the document URL (<strong>not <code>$id</code></strong>), and they can only reference other HTTP(S) schemas.</li>
+      <li><strong>Regeneration is additive.</strong> It never deletes Scala code, so you clean up after removals and renames in the contract yourself.</li>
+      <li>http4s <strong>path parameters are bound as <code>String</code></strong>. Parse them in the route body.</li>
+      <li>http4s query parameters use typed DSL matchers. Types without a built-in decoder, such as UUIDs, dates and named enums, get one explicit <strong><code>given QueryParamDecoder[T] = ???</code></strong> for you to implement.</li>
+      <li><strong>A missing required or malformed http4s query parameter doesn't match the route</strong>, as usual with the http4s DSL. The request normally ends up as <code>404 Not Found</code>.</li>
+      <li><strong>Non-repeated array query encodings</strong> and <strong>query parameter validation</strong> are not implemented.</li>
+      <li>The sttp backend doesn't generate <strong>auth/security schemes, multipart bodies, streaming or non-JSON content types</strong> yet.</li>
      </ul>
     </div>
     <aside aria-label="On this page">

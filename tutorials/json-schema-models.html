@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Turn JSON Schema files into Scala 3 case classes with JSON codecs and validators">
+  <title>Generate models from JSON Schema | OpenAPI4s Documentation</title>
+  <link rel="icon" href="https://sake92.github.io/openapi4s/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/openapi4s/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/openapi4s/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/openapi4s/tutorials">Tutorials</a> <a href="https://sake92.github.io/openapi4s/howtos">How-Tos</a> <a href="https://sake92.github.io/openapi4s/reference">Reference</a> <a href="https://sake92.github.io/openapi4s/explanation">Explanation</a>
+    </div>
+    <form action="https://sake92.github.io/openapi4s/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="generate-models-from-json-schema">Generate models from JSON Schema<a href="#generate-models-from-json-schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>In this tutorial you turn two JSON Schema files into Scala 3 case classes, then use them to parse, write and validate JSON. You need <a href="https://get-coursier.io">Coursier</a> (<code>cs</code>) and <a href="https://scala-cli.virtuslab.org">Scala CLI</a>.</p>
+     <h2 id="1-set-up-the-generator">1. Set up the generator<a href="#1-set-up-the-generator" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Define a shell alias for the OpenAPI4s CLI. The later tutorials use it too:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">alias openapi4s='cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
+</code></pre>
+     <h2 id="2-write-the-schemas">2. Write the schemas<a href="#2-write-the-schemas" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Create an empty project folder with a <code>schemas</code> folder inside it. Save this as <code>schemas/person.json</code>:</p>
+     <pre><code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"$schema"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"https://json-schema.org/draft/2020-12/schema"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"title"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Person"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"object"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"required"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"name"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"address"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"properties"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"name"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"string"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"minLength"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"age"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"integer"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"minimum"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"email"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"string"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"format"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"email"</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"address"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"$ref"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"address.json"</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+     <p>and this as <code>schemas/address.json</code>:</p>
+     <pre><code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"title"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"Address"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"object"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"required"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">"street"</span><span class="hljs-punctuation">,</span> <span class="hljs-string">"city"</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"properties"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">"street"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"string"</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">"city"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"string"</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+     <p><code>Person</code> references <code>Address</code> with a relative <code>$ref</code>.</p>
+     <h2 id="3-generate-the-models">3. Generate the models<a href="#3-generate-the-models" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-shell hljs" data-highlighted="yes">openapi4s --url schemas --basePackage com.example
+</code></pre>
+     <p>With <code>--url</code> set to a folder, OpenAPI4s reads every <code>.json</code> file in it, including subfolders. Models use the default backend, <a href="https://github.com/sake92/tupson">Tupson</a>, and are written to <code>src/main/scala/com/example/models</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// src/main/scala/com/example/models/Person.scala</span>
+<span class="hljs-keyword">package</span> com.example.models
+<span class="hljs-keyword">import</span> ba.sake.tupson.*
+<span class="hljs-keyword">import</span> ba.sake.validson.<span class="hljs-type">Validator</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Option</span>[<span class="hljs-type">Long</span>], email: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>], address: <span class="hljs-type">Address</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Person</span> </span>{ <span class="hljs-keyword">given</span> <span class="hljs-type">Validator</span>[<span class="hljs-type">Person</span>] = <span class="hljs-type">Validator</span>.derived[<span class="hljs-type">Person</span>].minLength(_.name, <span class="hljs-number">1</span>) }
+</code></pre>
+     <p>Notice how the schema maps to Scala:</p>
+     <ul>
+      <li>each schema's <code>title</code> becomes the class name;</li>
+      <li>properties that are not <code>required</code> become <code>Option</code>s;</li>
+      <li>the <code>$ref</code> becomes the <code>Address</code> type;</li>
+      <li><code>minLength</code> becomes a <a href="https://github.com/sake92/validson">Validson</a> rule.</li>
+     </ul>
+     <h2 id="4-use-the-models">4. Use the models<a href="#4-use-the-models" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Save this as <code>project.scala</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.34.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::validson:0.20.0</span>
+</code></pre>
+     <p>and this as <code>Main.scala</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.*
+<span class="hljs-keyword">import</span> ba.sake.validson.*
+<span class="hljs-keyword">import</span> com.example.models.*
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">run</span></span>(): <span class="hljs-type">Unit</span> =
+  <span class="hljs-keyword">val</span> json = <span class="hljs-string">"""{ "name": "Ada", "age": 36, "address": { "street": "Main St 1", "city": "London" } }"""</span>
+
+  <span class="hljs-keyword">val</span> person = json.parseJson[<span class="hljs-type">Person</span>]
+  println(person)
+
+  println(person.copy(age = <span class="hljs-type">Some</span>(<span class="hljs-number">37</span>)).toJson())
+
+  <span class="hljs-keyword">val</span> invalid = person.copy(name = <span class="hljs-string">""</span>)
+  println(invalid.validate)
+</code></pre>
+     <p>Run it:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">scala-cli run .
+</code></pre>
+     <pre><code class="language- hljs language-pkl" data-highlighted="yes">Person(Ada,Some(<span class="hljs-number">36</span>),None,Address(Main St <span class="hljs-number">1</span>,London))
+{<span class="hljs-string">"name"</span>:<span class="hljs-type">"<span class="hljs-type">Ada</span>"</span>,<span class="hljs-string">"age"</span>:<span class="hljs-type">37</span>,<span class="hljs-string">"email"</span>:<span class="hljs-type"><span class="hljs-type">null</span></span>,<span class="hljs-string">"address"</span>:<span class="hljs-type">{"<span class="hljs-type">street</span>":"<span class="hljs-type">Main</span> <span class="hljs-type">St</span> 1"</span>,<span class="hljs-string">"city"</span>:<span class="hljs-type">"<span class="hljs-type">London</span>"</span>}}
+List(ValidationError($.<span class="hljs-property">name</span>,must be &gt;= <span class="hljs-number">1</span>,))
+</code></pre>
+     <h2 id="5-change-a-schema">5. Change a schema<a href="#5-change-a-schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Add a <code>phone</code> property to <code>person.json</code>, then run the generation command again. <code>Person</code> gets a new <code>phone: Option[String]</code> field. OpenAPI4s merges changes into the existing files instead of overwriting them, so code you add to a generated file stays there.</p>
+     <h2 id="going-further">Going further<a href="#going-further" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><strong>Circe instead of Tupson:</strong> add <code>--models circe</code>. You then need <code>io.circe::circe-generic:0.14.17</code> in place of Tupson.</li>
+      <li><strong>Naming:</strong> give every top-level schema a unique <code>title</code>. Without a <code>title</code>, the file name becomes the model name. Schemas under <code>$defs</code> become models of their own.</li>
+      <li><strong>Remote schemas:</strong> <code>--url</code> also accepts one HTTP(S) URL. See the <a href="https://sake92.github.io/openapi4s/reference/limitations.html">limitations</a> for how references are resolved.</li>
+      <li>JSON Schema input produces <strong>models only</strong>. For clients and servers you need an OpenAPI document, which is the subject of the next tutorial.</li>
+     </ul>
+     <p>Next: <a href="https://sake92.github.io/openapi4s/tutorials/http-client.html">generate an HTTP client</a>.</p>
+     <div role="group">
+      <span></span> <span></span> <a role="button" href="https://sake92.github.io/openapi4s/tutorials/http-client.html">Generate an HTTP client ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#generate-models-from-json-schema">Generate models from JSON Schema</a>
+         <ul>
+          <li><a href="#1-set-up-the-generator">1. Set up the generator</a></li>
+          <li><a href="#2-write-the-schemas">2. Write the schemas</a></li>
+          <li><a href="#3-generate-the-models">3. Generate the models</a></li>
+          <li><a href="#4-use-the-models">4. Use the models</a></li>
+          <li><a href="#5-change-a-schema">5. Change a schema</a></li>
+          <li><a href="#going-further">Going further</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/openapi4s/scripts/code-copy.js"></script>
+ </body>
+</html>

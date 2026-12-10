@@ -109,7 +109,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td>http4s routes</td>
-        <td><code>org.http4s::http4s-dsl:0.23.38</code>, plus <code>http4s-circe</code> for Circe models</td>
+        <td><code>org.http4s::http4s-dsl:0.23.38</code>, <code>org.http4s::http4s-circe:0.23.38</code>, plus a server such as <code>http4s-ember-server</code></td>
        </tr>
        <tr>
         <td>Iron validation</td>
@@ -117,11 +117,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td>sttp clients</td>
-        <td><code>com.softwaremill.sttp.client4::core:4.1.0</code>, plus the selected JSON integration</td>
+        <td><code>com.softwaremill.sttp.client4::core:4.1.0</code>, plus <code>com.softwaremill.sttp.client4::circe:4.1.0</code> (Circe) or <code>ba.sake::tupson-sttp:0.34.0</code> (Tupson)</td>
        </tr>
       </tbody>
      </table>
-     <p>The <a href="https://github.com/sake92/mill-openapi4s">Mill plugin</a> and <a href="https://github.com/sake92/sbt-openapi4s">sbt plugin</a> expose equivalent build settings.</p>
+     <p>The <a href="https://github.com/sake92/sbt-openapi4s">sbt</a>, <a href="https://github.com/sake92/mill-openapi4s">Mill</a> and <a href="https://github.com/sake92/deder-plugins/tree/main/deder-openapi4s">Deder</a> plugins have equivalent build settings.</p>
     </div>
     <aside aria-label="On this page">
      <details open>

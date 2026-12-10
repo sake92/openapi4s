@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate http4s routes from an OpenAPI document, implement them and call them with the generated client">
+  <title>Generate an HTTP server | OpenAPI4s Documentation</title>
+  <link rel="icon" href="https://sake92.github.io/openapi4s/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/openapi4s/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/openapi4s/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/openapi4s/tutorials">Tutorials</a> <a href="https://sake92.github.io/openapi4s/howtos">How-Tos</a> <a href="https://sake92.github.io/openapi4s/reference">Reference</a> <a href="https://sake92.github.io/openapi4s/explanation">Explanation</a>
+    </div>
+    <form action="https://sake92.github.io/openapi4s/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="generate-an-http-server">Generate an HTTP server<a href="#generate-an-http-server" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>In this tutorial you generate <a href="https://http4s.org">http4s</a> routes for the pets API, implement them, and call the running server with the client from the <a href="https://sake92.github.io/openapi4s/tutorials/http-client.html">previous tutorial</a>. Work in the same folder as that tutorial. Its <code>openapi.yaml</code>, the <code>openapi4s</code> alias and the generated client are reused here.</p>
+     <h2 id="1-generate-the-routes">1. Generate the routes<a href="#1-generate-the-routes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-shell hljs" data-highlighted="yes">openapi4s --models circe --framework http4s --url openapi.yaml --basePackage com.example.pets
+</code></pre>
+     <p>This adds a <code>routes</code> package with one class per tag. Generated code goes <strong>into</strong> your existing sources: the models are already up to date, so they don't change, and the client is left alone because this command doesn't generate one.</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// src/main/scala/com/example/pets/routes/PetsRoutes.scala</span>
+<span class="hljs-keyword">package</span> com.example.pets.routes
+<span class="hljs-keyword">import</span> java.time.*
+<span class="hljs-keyword">import</span> java.util.<span class="hljs-type">UUID</span>
+<span class="hljs-keyword">import</span> cats.effect.<span class="hljs-type">IO</span>
+<span class="hljs-keyword">import</span> org.http4s.{ <span class="hljs-type">HttpRoutes</span>, <span class="hljs-type">QueryParamDecoder</span> }
+<span class="hljs-keyword">import</span> org.http4s.dsl.io.*
+<span class="hljs-keyword">import</span> org.http4s.circe.<span class="hljs-type">CirceEntityCodec</span>.*
+<span class="hljs-keyword">import</span> com.example.pets.models.*
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PetsRoutes</span> </span>{
+  <span class="hljs-keyword">private</span> <span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">LimitQueryParamMatcher</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">OptionalQueryParamDecoderMatcher</span>[<span class="hljs-type">Int</span>](<span class="hljs-params">"limit"</span>)</span>
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">routes</span> </span>= <span class="hljs-type">HttpRoutes</span>.of[<span class="hljs-type">IO</span>] {
+    <span class="hljs-keyword">case</span> req @ <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Root</span> / <span class="hljs-string">"pets"</span> :? <span class="hljs-type">LimitQueryParamMatcher</span>(limit) =&gt;
+      <span class="hljs-keyword">for</span> {
+        resp &lt;- <span class="hljs-type">NotImplemented</span>(<span class="hljs-string">"TODO: return Seq[Pet]"</span>)
+      } <span class="hljs-keyword">yield</span> resp
+    <span class="hljs-keyword">case</span> req @ <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Root</span> / <span class="hljs-string">"pets"</span> =&gt;
+      <span class="hljs-keyword">for</span> {
+        reqBody &lt;- req.as[<span class="hljs-type">NewPet</span>]
+        resp &lt;- <span class="hljs-type">NotImplemented</span>(<span class="hljs-string">"TODO: return Pet"</span>)
+      } <span class="hljs-keyword">yield</span> resp
+    <span class="hljs-keyword">case</span> req @ <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Root</span> / <span class="hljs-string">"pets"</span> / petId =&gt;
+      <span class="hljs-keyword">for</span> {
+        resp &lt;- <span class="hljs-type">NotImplemented</span>(<span class="hljs-string">"TODO: return Pet"</span>)
+      } <span class="hljs-keyword">yield</span> resp
+  }
+}
+</code></pre>
+     <p>This is ordinary http4s code. Every operation has a route case: the query parameter matcher is in place, the request body is already decoded, and the placeholder response is <strong><code>501 Not Implemented</code></strong>, with a hint about what the route should return.</p>
+     <h2 id="2-implement-the-routes">2. Implement the routes<a href="#2-implement-the-routes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Edit <code>PetsRoutes.scala</code> directly. Keep pets in memory with a <code>Ref</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">package</span> com.example.pets.routes
+<span class="hljs-keyword">import</span> java.time.*
+<span class="hljs-keyword">import</span> java.util.<span class="hljs-type">UUID</span>
+<span class="hljs-keyword">import</span> cats.effect.<span class="hljs-type">IO</span>
+<span class="hljs-keyword">import</span> cats.effect.<span class="hljs-type">Ref</span>
+<span class="hljs-keyword">import</span> org.http4s.{ <span class="hljs-type">HttpRoutes</span>, <span class="hljs-type">QueryParamDecoder</span> }
+<span class="hljs-keyword">import</span> org.http4s.dsl.io.*
+<span class="hljs-keyword">import</span> org.http4s.circe.<span class="hljs-type">CirceEntityCodec</span>.*
+<span class="hljs-keyword">import</span> com.example.pets.models.*
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PetsRoutes</span>(<span class="hljs-params">store: <span class="hljs-type">Ref</span>[<span class="hljs-type">IO</span>, <span class="hljs-type">Map</span>[<span class="hljs-type">Long</span>, <span class="hljs-type">Pet</span>]]</span>) </span>{
+  <span class="hljs-keyword">private</span> <span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">LimitQueryParamMatcher</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">OptionalQueryParamDecoderMatcher</span>[<span class="hljs-type">Int</span>](<span class="hljs-params">"limit"</span>)</span>
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">routes</span> </span>= <span class="hljs-type">HttpRoutes</span>.of[<span class="hljs-type">IO</span>] {
+    <span class="hljs-keyword">case</span> req @ <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Root</span> / <span class="hljs-string">"pets"</span> :? <span class="hljs-type">LimitQueryParamMatcher</span>(limit) =&gt;
+      <span class="hljs-keyword">for</span> {
+        pets &lt;- store.get.map(_.values.toSeq.sortBy(_.id))
+        resp &lt;- <span class="hljs-type">Ok</span>(limit.fold(pets)(pets.take))
+      } <span class="hljs-keyword">yield</span> resp
+    <span class="hljs-keyword">case</span> req @ <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Root</span> / <span class="hljs-string">"pets"</span> =&gt;
+      <span class="hljs-keyword">for</span> {
+        reqBody &lt;- req.as[<span class="hljs-type">NewPet</span>]
+        pet &lt;- store.modify { pets =&gt;
+          <span class="hljs-keyword">val</span> pet = <span class="hljs-type">Pet</span>(id = pets.size + <span class="hljs-number">1</span>L, name = reqBody.name, status = <span class="hljs-type">PetStatus</span>.available, tag = reqBody.tag)
+          (pets + (pet.id -&gt; pet), pet)
+        }
+        resp &lt;- <span class="hljs-type">Created</span>(pet)
+      } <span class="hljs-keyword">yield</span> resp
+    <span class="hljs-keyword">case</span> req @ <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Root</span> / <span class="hljs-string">"pets"</span> / petId =&gt;
+      <span class="hljs-keyword">for</span> {
+        pet &lt;- store.get.map(pets =&gt; petId.toLongOption.flatMap(pets.get))
+        resp &lt;- pet.fold(<span class="hljs-type">NotFound</span>(<span class="hljs-type">Error</span>(<span class="hljs-string">s"Pet <span class="hljs-subst">$petId</span> not found"</span>)))(<span class="hljs-type">Ok</span>(_))
+      } <span class="hljs-keyword">yield</span> resp
+  }
+}
+</code></pre>
+     <p>The <code>petId</code> path segment is a <code>String</code>, so the code parses it with <code>toLongOption</code>. The <code>NotFound</code> body is the <code>Error</code> model from the contract.</p>
+     <h2 id="3-start-the-server">3. Start the server<a href="#3-start-the-server" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Replace <code>project.scala</code>. The server needs http4s on top of the client's dependencies:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::core:4.1.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::circe:4.1.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">io.circe::circe-generic:0.14.17</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">org.http4s::http4s-ember-server:0.23.38</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">org.http4s::http4s-dsl:0.23.38</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">org.http4s::http4s-circe:0.23.38</span>
+</code></pre>
+     <p>Replace <code>Main.scala</code> with the server:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> cats.effect.{<span class="hljs-type">IO</span>, <span class="hljs-type">IOApp</span>, <span class="hljs-type">Ref</span>}
+<span class="hljs-keyword">import</span> com.comcast.ip4s.*
+<span class="hljs-keyword">import</span> org.http4s.ember.server.<span class="hljs-type">EmberServerBuilder</span>
+<span class="hljs-keyword">import</span> org.http4s.server.middleware.<span class="hljs-type">ErrorHandling</span>
+<span class="hljs-keyword">import</span> com.example.pets.models.<span class="hljs-type">Pet</span>
+<span class="hljs-keyword">import</span> com.example.pets.routes.<span class="hljs-type">PetsRoutes</span>
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Main</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">IOApp</span>.<span class="hljs-title">Simple</span></span>:
+  <span class="hljs-keyword">val</span> run: <span class="hljs-type">IO</span>[<span class="hljs-type">Unit</span>] =
+    <span class="hljs-type">Ref</span>.of[<span class="hljs-type">IO</span>, <span class="hljs-type">Map</span>[<span class="hljs-type">Long</span>, <span class="hljs-type">Pet</span>]](<span class="hljs-type">Map</span>.empty).flatMap { store =&gt;
+      <span class="hljs-keyword">val</span> routes = <span class="hljs-type">ErrorHandling</span>.httpRoutes[<span class="hljs-type">IO</span>](<span class="hljs-type">PetsRoutes</span>(store).routes)
+      <span class="hljs-type">EmberServerBuilder</span>
+        .<span class="hljs-keyword">default</span>[<span class="hljs-type">IO</span>]
+        .withHost(<span class="hljs-string">host"127.0.0.1"</span>)
+        .withPort(<span class="hljs-string">port"8080"</span>)
+        .withHttpApp(routes.orNotFound)
+        .build
+        .useForever
+    }
+</code></pre>
+     <p><code>ErrorHandling</code> turns request bodies that can't be decoded into client errors: malformed JSON gets <strong><code>400 Bad Request</code></strong>, and JSON that doesn't match the model gets <strong><code>422 Unprocessable Entity</code></strong>.</p>
+     <p>Start the server:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">scala-cli run . --main-class Main
+</code></pre>
+     <p>In another terminal, try it with curl:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">curl -X POST localhost:8080/pets -H 'Content-Type: application/json' -d '{"name":"Tom"}'
+<span class="hljs-meta prompt_"># </span><span class="language-bash">{<span class="hljs-string">"id"</span>:1,<span class="hljs-string">"name"</span>:<span class="hljs-string">"Tom"</span>,<span class="hljs-string">"status"</span>:<span class="hljs-string">"available"</span>,<span class="hljs-string">"tag"</span>:null}</span>
+
+curl 'localhost:8080/pets?limit=10'
+<span class="hljs-meta prompt_"># </span><span class="language-bash">[{<span class="hljs-string">"id"</span>:1,<span class="hljs-string">"name"</span>:<span class="hljs-string">"Tom"</span>,<span class="hljs-string">"status"</span>:<span class="hljs-string">"available"</span>,<span class="hljs-string">"tag"</span>:null}]</span>
+
+curl localhost:8080/pets/7
+<span class="hljs-meta prompt_"># </span><span class="language-bash">{<span class="hljs-string">"message"</span>:<span class="hljs-string">"Pet 7 not found"</span>}</span>
+</code></pre>
+     <h2 id="4-call-it-with-the-generated-client">4. Call it with the generated client<a href="#4-call-it-with-the-generated-client" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The client from the previous tutorial already targets <code>Servers.server1</code>, which is <code>http://localhost:8080</code>. Save this as <code>ClientDemo.scala</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> sttp.client4.*
+<span class="hljs-keyword">import</span> com.example.pets.clients.*
+<span class="hljs-keyword">import</span> com.example.pets.models.*
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">clientDemo</span></span>(): <span class="hljs-type">Unit</span> =
+  <span class="hljs-keyword">val</span> backend = <span class="hljs-type">DefaultSyncBackend</span>()
+  <span class="hljs-keyword">val</span> client = <span class="hljs-type">PetsClient</span>(<span class="hljs-type">Servers</span>.server1)
+
+  println(client.createPet(<span class="hljs-type">NewPet</span>(name = <span class="hljs-string">"Rex"</span>, tag = <span class="hljs-type">Some</span>(<span class="hljs-string">"dog"</span>))).send(backend).body)
+  println(client.listPets(limit = <span class="hljs-type">None</span>).send(backend).body)
+  println(client.getPet(<span class="hljs-number">42</span>).send(backend).body)
+</code></pre>
+     <p>With the server still running:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">scala-cli run . --main-class clientDemo
+</code></pre>
+     <pre><code class="language- hljs language-stylus" data-highlighted="yes"><span class="hljs-function"><span class="hljs-title">Right</span><span class="hljs-params">(Pet(<span class="hljs-number">2</span>,Rex,available,Some(dog)</span></span>))
+<span class="hljs-function"><span class="hljs-title">Right</span><span class="hljs-params">(List(Pet(<span class="hljs-number">1</span>,Tom,available,None)</span></span>, <span class="hljs-built_in">Pet</span>(<span class="hljs-number">2</span>,Rex,available,<span class="hljs-built_in">Some</span>(dog))))
+<span class="hljs-function"><span class="hljs-title">Left</span><span class="hljs-params">(sttp.client4.ResponseException<span class="hljs-variable">$UnexpectedStatusCode</span>: statusCode: <span class="hljs-number">404</span>, response: {<span class="hljs-string">"message"</span>:<span class="hljs-string">"Pet 42 not found"</span>})</span></span>
+</code></pre>
+     <p>The client and the server are generated from one contract and share the same model classes, so they agree on every path, parameter and JSON field.</p>
+     <h2 id="going-further">Going further<a href="#going-further" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><strong>Sharaf instead of http4s:</strong> see <a href="https://sake92.github.io/openapi4s/howtos/sharaf-server.html">generate a Sharaf server</a>.</li>
+      <li><strong>Constraint validation:</strong> the contract says <code>name</code> has <code>minLength: 1</code>, but the server still accepts <code>""</code>. See <a href="https://sake92.github.io/openapi4s/howtos/validation.html">validate requests</a>.</li>
+     </ul>
+     <p>Next: <a href="https://sake92.github.io/openapi4s/tutorials/evolve-api.html">evolve the contract</a> without losing this implementation.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/openapi4s/tutorials/http-client.html">⬅️ Generate an HTTP client</a> <span></span> <a role="button" href="https://sake92.github.io/openapi4s/tutorials/evolve-api.html">Evolve the contract ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#generate-an-http-server">Generate an HTTP server</a>
+         <ul>
+          <li><a href="#1-generate-the-routes">1. Generate the routes</a></li>
+          <li><a href="#2-implement-the-routes">2. Implement the routes</a></li>
+          <li><a href="#3-start-the-server">3. Start the server</a></li>
+          <li><a href="#4-call-it-with-the-generated-client">4. Call it with the generated client</a></li>
+          <li><a href="#going-further">Going further</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/openapi4s/scripts/code-copy.js"></script>
+ </body>
+</html>

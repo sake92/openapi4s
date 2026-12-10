@@ -40,6 +40,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="cli">CLI<a href="#cli" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>All runs generate models. Add <code>--framework</code> for a server or <code>--client</code> for a client.</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+  -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
+  --models circe --framework http4s --client sttp \
+  --url openapi.yaml --basePackage com.example.api
+</code></pre>
      <table>
       <thead>
        <tr>
@@ -92,7 +97,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>--allModels</code></td>
         <td>off</td>
-        <td>Generate all models even when tag filters are set</td>
+        <td>Generate all models even when tag filters are set; see <a href="https://sake92.github.io/openapi4s/howtos/filter-by-tags.html">generate part of an API</a></td>
        </tr>
        <tr>
         <td><code>--url</code></td>
@@ -109,21 +114,49 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>required</td>
         <td>Package for generated sources</td>
        </tr>
+       <tr>
+        <td><code>--logLevel</code></td>
+        <td><code>info</code></td>
+        <td><code>trace</code>, <code>debug</code>, <code>info</code>, <code>warn</code>, <code>error</code> or <code>off</code>; logs go to stderr</td>
+       </tr>
       </tbody>
      </table>
-     <h2 id="minimal-models">Minimal models<a href="#minimal-models" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>When tag filters are set, only the models the selected operations need are generated. That means every schema the operations reference (path, query and header params, request and response bodies) plus everything those schemas reference, followed through properties, arrays, maps, <code>oneOf</code>/<code>anyOf</code>/<code>allOf</code> and discriminator mappings. When generating both a server and a client, the models for both selections are combined.</p>
-     <p>Models used by error responses (<code>4xx</code>, <code>5xx</code>, <code>default</code>, and all <code>components.responses</code>) are always generated, whichever operations are selected.</p>
-     <p>Pass <code>--allModels</code> to generate every model, as when no tag filter is set:</p>
-     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
-  -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
-  --client sttp \
-  --url openapi.json \
-  --basePackage com.example.api \
-  --tags pet \
-  --allModels
-</code></pre>
-     <p>Generated sources land below <code>&lt;baseFolder&gt;/&lt;basePackage path&gt;/</code> in <code>models</code>, <code>controllers</code>, <code>routes</code> and <code>clients</code>, depending on the selected backends.</p>
+     <h2 id="generated-layout">Generated layout<a href="#generated-layout" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Sources are written below <code>&lt;baseFolder&gt;/&lt;basePackage as a path&gt;/</code>:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Folder</th>
+        <th>Contents</th>
+        <th>When</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>models</code></td>
+        <td>One file per schema; <code>Newtypes.scala</code> with <code>--validation iron</code></td>
+        <td>Always</td>
+       </tr>
+       <tr>
+        <td><code>routes</code></td>
+        <td>One <code>&lt;Tag&gt;Routes</code> class per tag</td>
+        <td><code>--framework http4s</code></td>
+       </tr>
+       <tr>
+        <td><code>controllers</code></td>
+        <td>One <code>&lt;Tag&gt;Controller</code> class per tag</td>
+        <td><code>--framework sharaf</code></td>
+       </tr>
+       <tr>
+        <td><code>clients</code></td>
+        <td>One <code>&lt;Tag&gt;Client</code> class per tag, plus <code>Servers.scala</code> when the document has <code>servers</code></td>
+        <td><code>--client sttp</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <p>See <a href="https://sake92.github.io/openapi4s/reference/generated-code.html">generated code</a> for how schemas and operations map to Scala.</p>
+     <h2 id="regeneration">Regeneration<a href="#regeneration" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Running the command again merges changes into the existing files instead of overwriting them. See <a href="https://sake92.github.io/openapi4s/explanation/regeneration.html">how regeneration works</a>.</p>
      <h2 id="snapshots">Snapshots<a href="#snapshots" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set <code>SNAPSHOT_VERSION</code> to the version reported by the main-branch CI job, then launch it from the Maven snapshots repository.</p>
      <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 \
@@ -140,7 +173,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <ul>
         <li><a href="#cli">CLI</a>
          <ul>
-          <li><a href="#minimal-models">Minimal models</a></li>
+          <li><a href="#generated-layout">Generated layout</a></li>
+          <li><a href="#regeneration">Regeneration</a></li>
           <li><a href="#snapshots">Snapshots</a></li>
          </ul></li>
        </ul>
