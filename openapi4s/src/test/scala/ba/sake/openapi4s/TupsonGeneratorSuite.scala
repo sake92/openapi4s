@@ -40,18 +40,14 @@ class TupsonGeneratorSuite extends munit.FunSuite {
     val withMapFile = readGeneratedFile(baseFolder, "models/WithMap.scala")
     assert(withMapFile.contains("extra: Map[String, String]"), s"additionalProperties not a map:\n$withMapFile")
     assert(
-      withMapFile.contains("freeForm: Map[String, JValue]"),
-      s"free-form map not Map[String, JValue]:\n$withMapFile"
+      withMapFile.contains("freeForm: Map[String, Json]"),
+      s"free-form map not Map[String, Json]:\n$withMapFile"
     )
 
-    assert(withMapFile.contains("import org.typelevel.jawn.ast.JValue"), withMapFile)
+    assert(withMapFile.contains("import ba.sake.tupson.*"), withMapFile)
     val freeFormFile = readGeneratedFile(baseFolder, "models/FreeForm.scala")
-    assert(freeFormFile.contains("type FreeForm = Map[String, JValue]"), freeFormFile)
-    assert(freeFormFile.contains("import org.typelevel.jawn.ast.JValue"), freeFormFile)
-    Seq("Container", "WithEnum", "WithIntEnum", "Animal", "Pet", "AnyThing", "Level", "Tags").foreach { name =>
-      val generated = readGeneratedFile(baseFolder, s"models/$name.scala")
-      assert(!generated.contains("import org.typelevel.jawn.ast.JValue"), generated)
-    }
+    assert(freeFormFile.contains("type FreeForm = Map[String, Json]"), freeFormFile)
+    assert(freeFormFile.contains("import ba.sake.tupson.*"), freeFormFile)
 
     Seq("Container", "WithMap", "FreeForm", "Pet", "Tags").foreach { name =>
       val generated = readGeneratedFile(baseFolder, s"models/$name.scala")
@@ -59,7 +55,7 @@ class TupsonGeneratorSuite extends munit.FunSuite {
       assert(!generated.contains("import java.time."), generated)
       assert(!generated.contains("import java.util.UUID"), generated)
     }
-    Seq("FreeForm", "Tags", "Level", "Animal", "AnyThing").foreach { name =>
+    Seq("Tags", "Level", "Animal", "AnyThing").foreach { name =>
       val generated = readGeneratedFile(baseFolder, s"models/$name.scala")
       assert(!generated.contains("import ba.sake.tupson.*"), generated)
     }

@@ -37,8 +37,7 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           Set("LocalDate") -> q"import java.time.LocalDate",
           Set("Instant") -> q"import java.time.Instant",
           Set("UUID") -> q"import java.util.UUID",
-          Set("JValue") -> q"import org.typelevel.jawn.ast.JValue",
-          Set("JsonRW", "discriminator") -> q"import ba.sake.tupson.*",
+          Set("JsonRW", "discriminator", "Json") -> q"import ba.sake.tupson.*",
           Set("Validator") -> q"import ba.sake.validson.Validator"
         )
         val modelImports = importCandidates.collect {
@@ -100,7 +99,7 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
               Some(namedSchemaName),
               allowNullable = true,
               context = s"${namedSchemaName}.${property.name}",
-              fallbackAnyType = t"JValue"
+              fallbackAnyType = t"Json"
             )
             val parameter = default match {
               case Some(default) => param"${ScalaIdents.termName(property.name)}: ${propertyTpe} = ${default}"
@@ -165,7 +164,7 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
       case aliasSchema: NameableSchemaDefinition if isTypeAliasSchema(aliasSchema) =>
         // named enums with raw values, consts, maps, ad hoc unions -> type aliases
         List(q"type ${typeName} = ${TupsonTypeResolver
-            .resolveType(aliasSchema, None, None, allowNullable = true, namedSchemaName, t"JValue")}")
+            .resolveType(aliasSchema, None, None, allowNullable = true, namedSchemaName, t"Json")}")
       case allOfSchema: SchemaDefinition.AllOf =>
         val allOfCases: List[SchemaDefinition] = allOfSchema.schemas.flatMap {
           case SchemaDefinition.Ref(refName) =>

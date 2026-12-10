@@ -133,7 +133,7 @@ class SharafGenerator(
               None,
               allowNullable = true,
               s"${pathDef.method} '${pathDef.path}' req body",
-              fallbackAnyType = t"JValue"
+              fallbackAnyType = t"Json"
             )
           // val finalTpe = if (body.required) tpe else t"Option[$tpe]"
           Some(q"val reqBody = Request.current.bodyJsonValidated[${tpe}]")
@@ -152,7 +152,7 @@ class SharafGenerator(
               None,
               allowNullable = true,
               s"${pathDef.method} '${pathDef.path}' res body",
-              fallbackAnyType = t"JValue"
+              fallbackAnyType = t"Json"
             )
             val todoBody = Lit.String(s"TODO: return ${tpe}")
             Some(q"""Response.withStatus(StatusCode.NotImplemented).withBody(${todoBody})""")

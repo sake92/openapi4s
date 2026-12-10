@@ -15,7 +15,7 @@ class JiraCompilationSuite extends munit.FunSuite {
     CompilationTestUtils.compileGenerated(
       baseFolder.resolve("com/example/jira"),
       scalaVersion = "3.9.0",
-      dependencies = Seq("ba.sake::tupson:0.31.0", "ba.sake::validson:0.20.0")
+      dependencies = Seq("ba.sake::tupson:0.34.0", "ba.sake::validson:0.20.0")
     )
   }
 

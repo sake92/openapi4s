@@ -61,7 +61,7 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
   test("nullable referenced object stays typed instead of generic JSON") {
     val generated = generate(schemas())
     assert(generated.contains("files: Option[ScopeReport]"), generated)
-    assert(!generated.contains("Option[JValue]"), generated)
+    assert(!generated.contains("Option[Json]"), generated)
   }
 
   test("optional integer schema default becomes a constructor default") {

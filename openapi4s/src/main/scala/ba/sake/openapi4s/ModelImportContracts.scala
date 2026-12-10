@@ -23,7 +23,7 @@ object ModelImportContracts {
 
   val tupson: ModelImportContract = ModelImportContract(
     frameworkImportsById = Map(
-      FrameworkBackendId.Sharaf -> List.empty
+      FrameworkBackendId.Sharaf -> List(q"import ba.sake.tupson.*")
     )
   )
 
