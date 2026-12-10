@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Enforce OpenAPI constraints such as minLength and minimum with Iron or Validson">
+  <title>Validate requests | OpenAPI4s Documentation</title>
+  <link rel="icon" href="http://localhost:5555/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="http://localhost:5555/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="http://localhost:5555/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="http://localhost:5555/tutorials">Tutorials</a> <a href="http://localhost:5555/howtos">How-Tos</a> <a href="http://localhost:5555/reference">Reference</a> <a href="http://localhost:5555/explanation">Explanation</a>
+    </div>
+    <form action="http://localhost:5555/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="validate-requests">Validate requests<a href="#validate-requests" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Without a validation backend, models carry the contract's types but not its constraints (<code>minLength</code>, <code>maximum</code>, <code>pattern</code> and so on). Choose the backend that goes with your models:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Models</th>
+        <th>Server</th>
+        <th>Validation</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td>Circe</td>
+        <td>http4s</td>
+        <td><code>--validation iron</code></td>
+       </tr>
+       <tr>
+        <td>Tupson</td>
+        <td>Sharaf</td>
+        <td><code>--validation validson</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <h2 id="iron-with-http4s">Iron with http4s<a href="#iron-with-http4s" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Add <code>--validation iron</code> to the http4s command:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+  -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
+  --models circe \
+  --framework http4s \
+  --validation iron \
+  --url openapi.yaml \
+  --basePackage com.example.pets
+</code></pre>
+     <p>Constrained properties get <a href="https://iltotore.github.io/iron">Iron</a> refined types, generated into <code>models/Newtypes.scala</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">Name</span> </span>= <span class="hljs-type">Name</span>.<span class="hljs-type">T</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Name</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">io</span>.<span class="hljs-title">github</span>.<span class="hljs-title">iltotore</span>.<span class="hljs-title">iron</span>.<span class="hljs-title">RefinedType</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Not</span>[<span class="hljs-type">Empty</span>] <span class="hljs-title">&amp;</span> <span class="hljs-title">MinLength</span>[1]]</span>
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">NewPet</span>(<span class="hljs-params">name: <span class="hljs-type">Name</span>, tag: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>]</span>)</span>
+</code></pre>
+     <p>Add Iron to your dependencies:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">io.github.iltotore::iron:3.4.1</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">io.github.iltotore::iron-circe:3.4.1</span>
+</code></pre>
+     <p>Iron constraints are checked while Circe decodes the request body, so an invalid <code>NewPet</code> is never created. Wrap your routes in http4s's <code>ErrorHandling</code> middleware to turn decoding failures into client errors, as in the <a href="http://localhost:5555/tutorials/http-server.html">server tutorial</a>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> org.http4s.server.middleware.<span class="hljs-type">ErrorHandling</span>
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">ErrorHandling</span>.httpRoutes[<span class="hljs-type">IO</span>](<span class="hljs-type">PetsRoutes</span>(store).routes)
+</code></pre>
+     <p>Invalid JSON gets <strong><code>400 Bad Request</code></strong>. Valid JSON that breaks an Iron constraint gets <strong><code>422 Unprocessable Entity</code></strong>:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">curl -i -X POST localhost:8080/pets -H 'Content-Type: application/json' -d '{"name":""}'
+<span class="hljs-meta prompt_"># </span><span class="language-bash">HTTP/1.1 422 Unprocessable Content</span>
+<span class="hljs-meta prompt_"># </span><span class="language-bash">The request body was invalid.</span>
+</code></pre>
+     <p>To build a refined value in your own code, use Iron's constructors, for example <code>Name("Rex")</code> for a literal or <code>Name.either(input)</code> for a runtime value.</p>
+     <h2 id="validson-with-sharaf">Validson with Sharaf<a href="#validson-with-sharaf" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Tupson models come with a derived Validson <code>Validator</code>. With <code>--validation validson</code>, the generated Sharaf controllers decode request bodies with <code>bodyJsonValidated</code> and query parameters with <code>queryParamsValidated</code>, so constraint violations are rejected before your code runs. See <a href="http://localhost:5555/howtos/sharaf-server.html">generate a Sharaf server</a>.</p>
+     <p>You can also validate a value yourself:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.validson.*
+
+<span class="hljs-type">NewPet</span>(name = <span class="hljs-string">""</span>, tag = <span class="hljs-type">None</span>).validate
+<span class="hljs-comment">// List(ValidationError($.name,must be &gt;= 1,))</span>
+</code></pre>
+     <h2 id="not-validated-yet">Not validated yet<a href="#not-validated-yet" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Query parameter constraints are not validated yet. See the <a href="http://localhost:5555/reference/limitations.html">limitations</a>.</p>
+     <div role="group">
+      <a role="button" href="http://localhost:5555/howtos/filter-by-tags.html">⬅️ Generate part of an API</a> <span></span> <a role="button" href="http://localhost:5555/howtos/sharaf-server.html">Generate a Sharaf server ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#validate-requests">Validate requests</a>
+         <ul>
+          <li><a href="#iron-with-http4s">Iron with http4s</a></li>
+          <li><a href="#validson-with-sharaf">Validson with Sharaf</a></li>
+          <li><a href="#not-validated-yet">Not validated yet</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="http://localhost:5555/scripts/code-copy.js"></script>
+ </body>
+</html>

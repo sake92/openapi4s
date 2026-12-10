@@ -11,7 +11,7 @@ Generate idiomatic Scala 3 models, validation types, HTTP server routes and clie
 
 Use OpenAPI4s with the [CLI](/reference/cli.html), [sbt plugin](https://github.com/sake92/sbt-openapi4s), [Mill plugin](https://github.com/sake92/mill-openapi4s) or [Deder plugin](https://github.com/sake92/deder-plugins/tree/main/deder-openapi4s)
 
-- [Start with the quickstart](/tutorials/quickstart.html)
+- [Start with the tutorials](/tutorials): JSON Schema models, then a client, a server and an evolving API
 - [Solve a specific integration task](/howtos)
 - [Look up CLI and backend details](/reference)
 - [Understand when to choose OpenAPI4s](/explanation/why-openapi4s.html)

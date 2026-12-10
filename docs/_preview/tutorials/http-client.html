@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate a typed sttp client from an OpenAPI document and call it">
+  <title>Generate an HTTP client | OpenAPI4s Documentation</title>
+  <link rel="icon" href="http://localhost:5555/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="http://localhost:5555/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="http://localhost:5555/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="http://localhost:5555/tutorials">Tutorials</a> <a href="http://localhost:5555/howtos">How-Tos</a> <a href="http://localhost:5555/reference">Reference</a> <a href="http://localhost:5555/explanation">Explanation</a>
+    </div>
+    <form action="http://localhost:5555/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="generate-an-http-client">Generate an HTTP client<a href="#generate-an-http-client" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>In this tutorial you write a small OpenAPI document for a pets API, generate Circe models and an <a href="https://sttp.softwaremill.com">sttp</a> client from it, and call the client. The next tutorial implements the server for the same API.</p>
+     <p>If you haven't done the <a href="http://localhost:5555/tutorials/json-schema-models.html">JSON Schema tutorial</a>, define the CLI alias first:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">alias openapi4s='cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
+</code></pre>
+     <h2 id="1-write-the-contract">1. Write the contract<a href="#1-write-the-contract" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>In an empty folder, save this as <code>openapi.yaml</code>:</p>
+     <pre><code class="language-yaml hljs" data-highlighted="yes"><span class="hljs-attr">openapi:</span> <span class="hljs-number">3.1</span><span class="hljs-number">.0</span>
+<span class="hljs-attr">info:</span>
+  <span class="hljs-attr">title:</span> <span class="hljs-string">Pets</span> <span class="hljs-string">API</span>
+  <span class="hljs-attr">version:</span> <span class="hljs-number">1.0</span><span class="hljs-number">.0</span>
+<span class="hljs-attr">servers:</span>
+  <span class="hljs-bullet">-</span> <span class="hljs-attr">url:</span> <span class="hljs-string">http://localhost:8080</span>
+<span class="hljs-attr">paths:</span>
+  <span class="hljs-string">/pets:</span>
+    <span class="hljs-attr">get:</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">pets</span>]
+      <span class="hljs-attr">operationId:</span> <span class="hljs-string">listPets</span>
+      <span class="hljs-attr">parameters:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">limit</span>
+          <span class="hljs-attr">in:</span> <span class="hljs-string">query</span>
+          <span class="hljs-attr">required:</span> <span class="hljs-literal">false</span>
+          <span class="hljs-attr">schema:</span>
+            <span class="hljs-attr">type:</span> <span class="hljs-string">integer</span>
+            <span class="hljs-attr">format:</span> <span class="hljs-string">int32</span>
+      <span class="hljs-attr">responses:</span>
+        <span class="hljs-attr">"200":</span>
+          <span class="hljs-attr">description:</span> <span class="hljs-string">All</span> <span class="hljs-string">pets</span>
+          <span class="hljs-attr">content:</span>
+            <span class="hljs-attr">application/json:</span>
+              <span class="hljs-attr">schema:</span>
+                <span class="hljs-attr">type:</span> <span class="hljs-string">array</span>
+                <span class="hljs-attr">items:</span>
+                  <span class="hljs-string">$ref:</span> <span class="hljs-string">"#/components/schemas/Pet"</span>
+    <span class="hljs-attr">post:</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">pets</span>]
+      <span class="hljs-attr">operationId:</span> <span class="hljs-string">createPet</span>
+      <span class="hljs-attr">requestBody:</span>
+        <span class="hljs-attr">required:</span> <span class="hljs-literal">true</span>
+        <span class="hljs-attr">content:</span>
+          <span class="hljs-attr">application/json:</span>
+            <span class="hljs-attr">schema:</span>
+              <span class="hljs-string">$ref:</span> <span class="hljs-string">"#/components/schemas/NewPet"</span>
+      <span class="hljs-attr">responses:</span>
+        <span class="hljs-attr">"201":</span>
+          <span class="hljs-attr">description:</span> <span class="hljs-string">Created</span> <span class="hljs-string">pet</span>
+          <span class="hljs-attr">content:</span>
+            <span class="hljs-attr">application/json:</span>
+              <span class="hljs-attr">schema:</span>
+                <span class="hljs-string">$ref:</span> <span class="hljs-string">"#/components/schemas/Pet"</span>
+  <span class="hljs-string">/pets/{petId}:</span>
+    <span class="hljs-attr">get:</span>
+      <span class="hljs-attr">tags:</span> [<span class="hljs-string">pets</span>]
+      <span class="hljs-attr">operationId:</span> <span class="hljs-string">getPet</span>
+      <span class="hljs-attr">parameters:</span>
+        <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">petId</span>
+          <span class="hljs-attr">in:</span> <span class="hljs-string">path</span>
+          <span class="hljs-attr">required:</span> <span class="hljs-literal">true</span>
+          <span class="hljs-attr">schema:</span>
+            <span class="hljs-attr">type:</span> <span class="hljs-string">integer</span>
+            <span class="hljs-attr">format:</span> <span class="hljs-string">int64</span>
+      <span class="hljs-attr">responses:</span>
+        <span class="hljs-attr">"200":</span>
+          <span class="hljs-attr">description:</span> <span class="hljs-string">A</span> <span class="hljs-string">pet</span>
+          <span class="hljs-attr">content:</span>
+            <span class="hljs-attr">application/json:</span>
+              <span class="hljs-attr">schema:</span>
+                <span class="hljs-string">$ref:</span> <span class="hljs-string">"#/components/schemas/Pet"</span>
+        <span class="hljs-attr">"404":</span>
+          <span class="hljs-attr">description:</span> <span class="hljs-string">Not</span> <span class="hljs-string">found</span>
+          <span class="hljs-attr">content:</span>
+            <span class="hljs-attr">application/json:</span>
+              <span class="hljs-attr">schema:</span>
+                <span class="hljs-string">$ref:</span> <span class="hljs-string">"#/components/schemas/Error"</span>
+<span class="hljs-attr">components:</span>
+  <span class="hljs-attr">schemas:</span>
+    <span class="hljs-attr">Pet:</span>
+      <span class="hljs-attr">type:</span> <span class="hljs-string">object</span>
+      <span class="hljs-attr">required:</span> [<span class="hljs-string">id</span>, <span class="hljs-string">name</span>, <span class="hljs-string">status</span>]
+      <span class="hljs-attr">properties:</span>
+        <span class="hljs-attr">id:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">integer</span>
+          <span class="hljs-attr">format:</span> <span class="hljs-string">int64</span>
+        <span class="hljs-attr">name:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">string</span>
+          <span class="hljs-attr">minLength:</span> <span class="hljs-number">1</span>
+        <span class="hljs-attr">status:</span>
+          <span class="hljs-string">$ref:</span> <span class="hljs-string">"#/components/schemas/PetStatus"</span>
+        <span class="hljs-attr">tag:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">string</span>
+    <span class="hljs-attr">NewPet:</span>
+      <span class="hljs-attr">type:</span> <span class="hljs-string">object</span>
+      <span class="hljs-attr">required:</span> [<span class="hljs-string">name</span>]
+      <span class="hljs-attr">properties:</span>
+        <span class="hljs-attr">name:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">string</span>
+          <span class="hljs-attr">minLength:</span> <span class="hljs-number">1</span>
+        <span class="hljs-attr">tag:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">string</span>
+    <span class="hljs-attr">PetStatus:</span>
+      <span class="hljs-attr">type:</span> <span class="hljs-string">string</span>
+      <span class="hljs-attr">enum:</span> [<span class="hljs-string">available</span>, <span class="hljs-string">pending</span>, <span class="hljs-string">sold</span>]
+    <span class="hljs-attr">Error:</span>
+      <span class="hljs-attr">type:</span> <span class="hljs-string">object</span>
+      <span class="hljs-attr">required:</span> [<span class="hljs-string">message</span>]
+      <span class="hljs-attr">properties:</span>
+        <span class="hljs-attr">message:</span>
+          <span class="hljs-attr">type:</span> <span class="hljs-string">string</span>
+</code></pre>
+     <h2 id="2-generate-the-client">2. Generate the client<a href="#2-generate-the-client" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-shell hljs" data-highlighted="yes">openapi4s --models circe --client sttp --url openapi.yaml --basePackage com.example.pets
+</code></pre>
+     <p>This writes two packages below <code>src/main/scala/com/example/pets</code>:</p>
+     <ul>
+      <li><code>models</code>: <code>Pet</code>, <code>NewPet</code>, <code>PetStatus</code> (a Scala <code>enum</code>) and <code>Error</code>, each with a Circe <code>Codec</code>;</li>
+      <li><code>clients</code>: one client class per tag, here <code>PetsClient</code>, plus a <code>Servers</code> object.</li>
+     </ul>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// src/main/scala/com/example/pets/clients/PetsClient.scala</span>
+<span class="hljs-keyword">package</span> com.example.pets.clients
+<span class="hljs-keyword">import</span> sttp.client4.*
+<span class="hljs-keyword">import</span> sttp.client4.circe.*
+<span class="hljs-keyword">import</span> com.example.pets.models.*
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PetsClient</span>(<span class="hljs-params">baseUrl: <span class="hljs-type">String</span></span>) </span>{
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">listPets</span></span>(limit: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]): <span class="hljs-type">Request</span>[<span class="hljs-type">Either</span>[<span class="hljs-type">ResponseException</span>[<span class="hljs-type">String</span>], <span class="hljs-type">Seq</span>[<span class="hljs-type">Pet</span>]]] = {
+    basicRequest.get(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/pets?limit=<span class="hljs-subst">$limit</span>"</span>).response(asJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">Pet</span>]])
+  }
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">createPet</span></span>(newPet: <span class="hljs-type">NewPet</span>): <span class="hljs-type">Request</span>[<span class="hljs-type">Either</span>[<span class="hljs-type">ResponseException</span>[<span class="hljs-type">String</span>], <span class="hljs-type">Pet</span>]] = {
+    basicRequest.post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/pets"</span>).body(asJson(newPet)).response(asJson[<span class="hljs-type">Pet</span>])
+  }
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">getPet</span></span>(petId: <span class="hljs-type">Long</span>): <span class="hljs-type">Request</span>[<span class="hljs-type">Either</span>[<span class="hljs-type">ResponseException</span>[<span class="hljs-type">String</span>], <span class="hljs-type">Pet</span>]] = {
+    basicRequest.get(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/pets/<span class="hljs-subst">$petId</span>"</span>).response(asJson[<span class="hljs-type">Pet</span>])
+  }
+}
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// src/main/scala/com/example/pets/clients/Servers.scala</span>
+<span class="hljs-keyword">package</span> com.example.pets.clients
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Servers</span> </span>{ <span class="hljs-keyword">val</span> server1: <span class="hljs-type">String</span> = <span class="hljs-string">"http://localhost:8080"</span> }
+</code></pre>
+     <p>Each operation becomes a method that <strong>builds</strong> an sttp <code>Request</code> without sending it. You choose the backend (synchronous, <code>Future</code>, cats-effect, ZIO...) and add headers, timeouts or retries before sending. <code>Servers</code> holds the document's <code>servers</code> URLs as <code>server1</code>, <code>server2</code>, ... Every client takes its base URL as a constructor argument, so you can also pass any other URL.</p>
+     <h2 id="3-call-the-api">3. Call the API<a href="#3-call-the-api" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>You don't have a server yet, so use sttp's stub backend, which answers requests with canned responses. The same setup works in unit tests.</p>
+     <p>Save this as <code>project.scala</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::core:4.1.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::circe:4.1.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">io.circe::circe-generic:0.14.17</span>
+</code></pre>
+     <p>and this as <code>Main.scala</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> sttp.client4.*
+<span class="hljs-keyword">import</span> sttp.client4.testing.*
+<span class="hljs-keyword">import</span> com.example.pets.clients.*
+<span class="hljs-keyword">import</span> com.example.pets.models.*
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">run</span></span>(): <span class="hljs-type">Unit</span> =
+  <span class="hljs-keyword">val</span> backend = <span class="hljs-type">SyncBackendStub</span>
+    .whenRequestMatches(_.uri.path == <span class="hljs-type">List</span>(<span class="hljs-string">"pets"</span>, <span class="hljs-string">"1"</span>))
+    .thenRespondAdjust(<span class="hljs-string">"""{ "id": 1, "name": "Rex", "status": "available" }"""</span>)
+    .whenRequestMatches(_.method.method == <span class="hljs-string">"POST"</span>)
+    .thenRespondAdjust(<span class="hljs-string">"""{ "id": 2, "name": "Tom", "status": "pending" }"""</span>)
+    .whenAnyRequest
+    .thenRespondNotFound()
+
+  <span class="hljs-keyword">val</span> client = <span class="hljs-type">PetsClient</span>(<span class="hljs-type">Servers</span>.server1)
+
+  <span class="hljs-keyword">val</span> pet: <span class="hljs-type">Either</span>[<span class="hljs-type">ResponseException</span>[<span class="hljs-type">String</span>], <span class="hljs-type">Pet</span>] = client.getPet(<span class="hljs-number">1</span>).send(backend).body
+  println(pet)
+
+  <span class="hljs-keyword">val</span> created = client.createPet(<span class="hljs-type">NewPet</span>(name = <span class="hljs-string">"Tom"</span>, tag = <span class="hljs-type">None</span>)).send(backend).body
+  println(created)
+
+  client.getPet(<span class="hljs-number">99</span>).send(backend).body <span class="hljs-keyword">match</span>
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Right</span>(pet) =&gt; println(<span class="hljs-string">s"Found <span class="hljs-subst">$pet</span>"</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Left</span>(<span class="hljs-type">ResponseException</span>.<span class="hljs-type">UnexpectedStatusCode</span>(body, meta)) =&gt; println(<span class="hljs-string">s"HTTP <span class="hljs-subst">${meta.code}</span>: <span class="hljs-subst">$body</span>"</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Left</span>(<span class="hljs-type">ResponseException</span>.<span class="hljs-type">DeserializationException</span>(body, error, _)) =&gt; println(<span class="hljs-string">s"Bad JSON: <span class="hljs-subst">$error</span>"</span>)
+</code></pre>
+     <pre><code class="language-shell hljs" data-highlighted="yes">scala-cli run .
+</code></pre>
+     <pre><code class="language- hljs language-stylus" data-highlighted="yes"><span class="hljs-function"><span class="hljs-title">Right</span><span class="hljs-params">(Pet(<span class="hljs-number">1</span>,Rex,available,None)</span></span>)
+<span class="hljs-function"><span class="hljs-title">Right</span><span class="hljs-params">(Pet(<span class="hljs-number">2</span>,Tom,pending,None)</span></span>)
+HTTP <span class="hljs-number">404</span>: Not Found
+</code></pre>
+     <p>A response body that doesn't match the schema is a <code>DeserializationException</code>. A non-2xx status is an <code>UnexpectedStatusCode</code>, which carries the raw error body.</p>
+     <h2 id="going-further">Going further<a href="#going-further" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><strong>Tupson instead of Circe:</strong> use <code>--models tupson</code> with the dependencies <code>ba.sake::tupson:0.34.0</code>, <code>ba.sake::tupson-sttp:0.34.0</code> and <code>ba.sake::validson:0.20.0</code>.</li>
+      <li><strong>Large APIs:</strong> generate a client for only the tags you use. See <a href="http://localhost:5555/howtos/filter-by-tags.html">generate part of an API</a>.</li>
+      <li>Some features are not generated yet, such as auth schemes and multipart bodies. See the <a href="http://localhost:5555/reference/limitations.html">limitations</a>.</li>
+     </ul>
+     <p>Next: <a href="http://localhost:5555/tutorials/http-server.html">generate an HTTP server</a> for the same contract.</p>
+     <div role="group">
+      <a role="button" href="http://localhost:5555/tutorials/json-schema-models.html">⬅️ Generate models from JSON Schema</a> <span></span> <a role="button" href="http://localhost:5555/tutorials/http-server.html">Generate an HTTP server ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#generate-an-http-client">Generate an HTTP client</a>
+         <ul>
+          <li><a href="#1-write-the-contract">1. Write the contract</a></li>
+          <li><a href="#2-generate-the-client">2. Generate the client</a></li>
+          <li><a href="#3-call-the-api">3. Call the API</a></li>
+          <li><a href="#going-further">Going further</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="http://localhost:5555/scripts/code-copy.js"></script>
+ </body>
+</html>

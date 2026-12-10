@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate Sharaf controllers with Tupson models and Validson validation">
+  <title>Generate a Sharaf server | OpenAPI4s Documentation</title>
+  <link rel="icon" href="http://localhost:5555/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="http://localhost:5555/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="http://localhost:5555/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="http://localhost:5555/tutorials">Tutorials</a> <a href="http://localhost:5555/howtos">How-Tos</a> <a href="http://localhost:5555/reference">Reference</a> <a href="http://localhost:5555/explanation">Explanation</a>
+    </div>
+    <form action="http://localhost:5555/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="generate-a-sharaf-server">Generate a Sharaf server<a href="#generate-a-sharaf-server" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p><a href="https://sake92.github.io/sharaf">Sharaf</a> servers use Tupson models, the default model backend. Add <code>--validation validson</code> so request bodies are validated against the contract's constraints:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+  -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
+  --framework sharaf \
+  --validation validson \
+  --url openapi.yaml \
+  --basePackage com.example.pets
+</code></pre>
+     <p>For the pets API from the <a href="http://localhost:5555/tutorials/http-client.html">tutorials</a>, this generates a <code>controllers</code> package with one controller per tag:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PetsController</span> </span>{
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">routes</span> </span>= <span class="hljs-type">Routes</span> {
+    <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"pets"</span>) =&gt;
+      <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">QP</span>(<span class="hljs-params">limit: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+      <span class="hljs-keyword">val</span> qp = <span class="hljs-type">Request</span>.current.queryParamsValidated[<span class="hljs-type">QP</span>]
+      <span class="hljs-type">Response</span>.withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NotImplemented</span>).withBody(<span class="hljs-string">"TODO: return Seq[Pet]"</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"pets"</span>) =&gt;
+      <span class="hljs-keyword">val</span> reqBody = <span class="hljs-type">Request</span>.current.bodyJsonValidated[<span class="hljs-type">NewPet</span>]
+      <span class="hljs-type">Response</span>.withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NotImplemented</span>).withBody(<span class="hljs-string">"TODO: return Pet"</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"pets"</span>, param[<span class="hljs-type">Long</span>](petId)) =&gt;
+      <span class="hljs-type">Response</span>.withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NotImplemented</span>).withBody(<span class="hljs-string">"TODO: return Pet"</span>)
+  }
+}
+</code></pre>
+     <p>Path parameters are typed (<code>petId</code> is a <code>Long</code>), query parameters are decoded into a case class, and request bodies are parsed and validated. Replace each <code>NotImplemented</code> response with your implementation:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes">    <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"pets"</span>, param[<span class="hljs-type">Long</span>](petId)) =&gt;
+      <span class="hljs-type">Option</span>(pets.get(petId)) <span class="hljs-keyword">match</span>
+        <span class="hljs-keyword">case</span> <span class="hljs-type">Some</span>(pet) =&gt; <span class="hljs-type">Response</span>.withBody(pet)
+        <span class="hljs-keyword">case</span> <span class="hljs-type">None</span>      =&gt; <span class="hljs-type">Response</span>.withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NotFound</span>).withBody(<span class="hljs-type">Error</span>(<span class="hljs-string">s"Pet <span class="hljs-subst">$petId</span> not found"</span>))
+</code></pre>
+     <p>Start the server with <code>ExceptionMapper.json</code>, which turns parse and validation failures into JSON error responses:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.25.0</span>
+
+<span class="hljs-keyword">import</span> ba.sake.sharaf.*
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
+<span class="hljs-keyword">import</span> com.example.pets.controllers.<span class="hljs-type">PetsController</span>
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">main</span></span>(): <span class="hljs-type">Unit</span> =
+  <span class="hljs-keyword">val</span> routes = <span class="hljs-type">PetsController</span>().routes
+  <span class="hljs-type">PotatehSharafServer</span>(routes, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>, exceptionMapper = <span class="hljs-type">ExceptionMapper</span>.json).start()
+</code></pre>
+     <p>Malformed JSON gets <strong><code>400 Bad Request</code></strong>. A body that breaks a constraint, such as an empty <code>name</code> when the contract says <code>minLength: 1</code>, gets <strong><code>422 Unprocessable Content</code></strong> with the details:</p>
+     <pre><code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span><span class="hljs-attr">"status"</span><span class="hljs-punctuation">:</span><span class="hljs-number">422</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"title"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"Validation errors"</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"detail"</span><span class="hljs-punctuation">:</span><span class="hljs-string">""</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span><span class="hljs-attr">"instance"</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span><span class="hljs-attr">"invalidArguments"</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">"path"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"$.name"</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"reason"</span><span class="hljs-punctuation">:</span><span class="hljs-string">"must be &gt;= 1"</span><span class="hljs-punctuation">,</span><span class="hljs-attr">"value"</span><span class="hljs-punctuation">:</span><span class="hljs-string">""</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span>
+</code></pre>
+     <p>To serve several tags, combine the controllers' routes with <code>Routes.merge</code>.</p>
+     <div role="group">
+      <a role="button" href="http://localhost:5555/howtos/validation.html">⬅️ Validate requests</a> <span></span> <span></span>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#generate-a-sharaf-server">Generate a Sharaf server</a></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="http://localhost:5555/scripts/code-copy.js"></script>
+ </body>
+</html>
