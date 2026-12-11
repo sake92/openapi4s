@@ -78,8 +78,8 @@ class JsonSchemaDefinitionSuite extends munit.FunSuite {
       )
     )
     def reference(model: String, property: String): SchemaDefinition = definitions(model) match {
-      case SchemaDefinition.Obj(properties) => properties.find(_.name == property).get.schema
-      case other                            => fail(s"Expected object, got $other")
+      case SchemaDefinition.Obj(properties, _) => properties.find(_.name == property).get.schema
+      case other                               => fail(s"Expected object, got $other")
     }
     assertEquals(reference("First", "node"), SchemaDefinition.Ref("First__fileNode"))
     assertEquals(reference("First", "root"), SchemaDefinition.Ref("First__second"))
@@ -120,7 +120,7 @@ class JsonSchemaDefinitionSuite extends munit.FunSuite {
       definition.namedSchemaDefinitions.defs.find(_.name == "button_click").getOrElse(fail("button_click missing"))
 
     buttonClick.schema match {
-      case SchemaDefinition.Obj(properties) =>
+      case SchemaDefinition.Obj(properties, _) =>
         assertEquals(properties.map(_.name), List("label", "id", "classes", "name"))
         assert(properties.find(_.name == "id").exists(_.schema.isInstanceOf[SchemaDefinition.Opt]))
         assert(properties.find(_.name == "classes").exists(_.schema.isInstanceOf[SchemaDefinition.Opt]))

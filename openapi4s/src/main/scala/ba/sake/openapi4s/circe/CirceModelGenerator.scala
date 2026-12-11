@@ -234,8 +234,8 @@ class CirceModelGenerator(
         }
         val mergedSchemasProps: List[SchemaProperty] = allOfCases
           .flatMap {
-            case SchemaDefinition.Obj(props) => props
-            case other                       =>
+            case SchemaDefinition.Obj(props, _) => props
+            case other                          =>
               logger.warn(s"Unsupported allOf sub-schema type: '${other.getClass}' [${namedSchemaName}]")
               List.empty
           }

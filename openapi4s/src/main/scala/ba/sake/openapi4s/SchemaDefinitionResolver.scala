@@ -121,8 +121,8 @@ class SchemaDefinitionResolver extends LazyLogging {
       SchemaDefinition.AllOf(schemas.map(normalize(_, seenAliases)))
     case SchemaDefinition.MapObj(valueSchema) =>
       SchemaDefinition.MapObj(valueSchema.map(normalize(_, seenAliases)))
-    case SchemaDefinition.Obj(properties) =>
-      SchemaDefinition.Obj(properties.map(p => p.copy(schema = normalize(p.schema, seenAliases))))
+    case obj: SchemaDefinition.Obj =>
+      obj.copy(properties = obj.properties.map(p => p.copy(schema = normalize(p.schema, seenAliases))))
     case SchemaDefinition.Ref(name) =>
       aliasSchemaDefs.get(name) match {
         case Some(_) if seenAliases.contains(name) =>
@@ -304,7 +304,9 @@ class SchemaDefinitionResolver extends LazyLogging {
         SchemaDefinition.MapObj(Some(resolveSchema(valueSchema, context)))
       case Some(_: java.lang.Boolean) if !hasProperties =>
         SchemaDefinition.MapObj(None)
-      case _ =>
+      case Some(_) =>
+        getObjectProperties(schema, context).copy(additionalProperties = true)
+      case None =>
         getObjectProperties(schema, context)
     }
   }

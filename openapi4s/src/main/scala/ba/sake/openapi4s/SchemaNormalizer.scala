@@ -70,9 +70,18 @@ private[openapi4s] object SchemaNormalizer {
         if (seen(name)) unsupported(s"cyclic reference '$name'")
         properties(definitions.getOrElse(name, unsupported(s"unresolved reference '$name'")), seen + name)
       case SchemaDefinition.Named(_, inner) => properties(inner, seen)
-      case SchemaDefinition.Obj(props)      => props
+      case SchemaDefinition.Obj(props, _)   => props
       case SchemaDefinition.AllOf(members)  => merge(members.flatMap(member => properties(member, seen)))
       case other                            => unsupported(s"expected object, found $other")
+    }
+
+    def hasAdditionalProperties(schema: SchemaDefinition, seen: Set[String]): Boolean = schema match {
+      case SchemaDefinition.Ref(name) if !seen(name) =>
+        definitions.get(name).exists(hasAdditionalProperties(_, seen + name))
+      case SchemaDefinition.Named(_, inner) => hasAdditionalProperties(inner, seen)
+      case obj: SchemaDefinition.Obj        => obj.additionalProperties
+      case SchemaDefinition.AllOf(members)  => members.exists(hasAdditionalProperties(_, seen))
+      case _                                => false
     }
 
     def merge(props: List[SchemaProperty]): List[SchemaProperty] =
@@ -86,17 +95,17 @@ private[openapi4s] object SchemaNormalizer {
     def hasLiteralRefinement(schema: SchemaDefinition): Boolean = schema match {
       case _: SchemaDefinition.Const       => true
       case SchemaDefinition.Opt(inner)     => hasLiteralRefinement(inner)
-      case SchemaDefinition.Obj(props)     => props.exists(p => hasLiteralRefinement(p.schema))
+      case SchemaDefinition.Obj(props, _)  => props.exists(p => hasLiteralRefinement(p.schema))
       case SchemaDefinition.AllOf(members) => members.exists(hasLiteralRefinement)
       case _                               => false
     }
 
     def visit(schema: SchemaDefinition): SchemaDefinition = schema match {
       case all: SchemaDefinition.AllOf if hasLiteralRefinement(all) =>
-        visit(SchemaDefinition.Obj(properties(all, Set.empty)))
+        visit(SchemaDefinition.Obj(properties(all, Set.empty), hasAdditionalProperties(all, Set.empty)))
       case all: SchemaDefinition.AllOf => all
-      case SchemaDefinition.Obj(props) => SchemaDefinition.Obj(props.map(p => p.copy(schema = visit(p.schema))))
-      case SchemaDefinition.Opt(inner) => SchemaDefinition.optional(visit(inner))
+      case obj: SchemaDefinition.Obj => obj.copy(properties = obj.properties.map(p => p.copy(schema = visit(p.schema))))
+      case SchemaDefinition.Opt(inner)                   => SchemaDefinition.optional(visit(inner))
       case SchemaDefinition.Arr(inner, min, max, unique) => SchemaDefinition.Arr(visit(inner), min, max, unique)
       case SchemaDefinition.AnyOf(members)               => SchemaDefinition.AnyOf(members.map(visit))
       case oneOf: SchemaDefinition.OneOf                 => oneOf.copy(schemas = oneOf.schemas.map(visit))

@@ -95,13 +95,24 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           }
         }
 
+        // unknown keys allowed by `additionalProperties` survive a read/write round trip
+        val otherParam = Option.when(obj.additionalProperties) {
+          val takenNames = obj.properties.map(p => ScalaIdents.termName(p.name).value).toSet
+          val otherName = Iterator
+            .iterate("additionalProperties")("_" + _)
+            .find(name => !takenNames(name))
+            .get
+          param"@other ${Term.Name(otherName)}: Map[String, Json]"
+        }
+        val allParams = params ++ otherParam
+
         // validation
         val validatorStmts = ValidsonUtils.generateStms(typeName, obj.properties.map(p => (p.name, p.schema)))
         val classDefinition = superType match {
           case Some(st) =>
             val extendsInit = init"${st}()"
-            q""" case class ${typeName}( ..${Term.ParamClause(params)} ) extends ${extendsInit}"""
-          case None => q""" case class ${typeName}( ..${Term.ParamClause(params)} ) derives JsonRW """
+            q""" case class ${typeName}( ..${Term.ParamClause(allParams)} ) extends ${extendsInit}"""
+          case None => q""" case class ${typeName}( ..${Term.ParamClause(allParams)} ) derives JsonRW """
         }
         val modelDefStats = List(classDefinition) ++
           Option.when(validatorStmts.nonEmpty)(q""" object ${termName} { ..${validatorStmts} } """).toList
@@ -161,8 +172,8 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
         }
         val mergedSchemasProps: List[SchemaProperty] = allOfCases
           .flatMap {
-            case SchemaDefinition.Obj(props) => props
-            case other                       =>
+            case SchemaDefinition.Obj(props, _) => props
+            case other                          =>
               logger.warn(s"Unsupported allOf sub-schema type: '${other.getClass}' [${namedSchemaName}]")
               List.empty
           }
@@ -176,7 +187,16 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           }
 
         generateModelSources(
-          SchemaDefinition.Named(namedSchemaName, SchemaDefinition.Obj(mergedSchemasProps)),
+          SchemaDefinition.Named(
+            namedSchemaName,
+            SchemaDefinition.Obj(
+              mergedSchemasProps,
+              additionalProperties = allOfCases.exists {
+                case obj: SchemaDefinition.Obj => obj.additionalProperties
+                case _                         => false
+              }
+            )
+          ),
           superType
         )
       case _: SchemaDefinition.Arr =>

@@ -48,7 +48,7 @@ object ModelReachability {
     case SchemaDefinition.Opt(inner)                 => refNames(inner)
     case SchemaDefinition.Arr(inner, _, _, _)        => refNames(inner)
     case SchemaDefinition.MapObj(valueSchema)        => valueSchema.toList.flatMap(refNames)
-    case SchemaDefinition.Obj(properties)            => properties.flatMap(p => refNames(p.schema))
+    case SchemaDefinition.Obj(properties, _)         => properties.flatMap(p => refNames(p.schema))
     case SchemaDefinition.AnyOf(schemas)             => schemas.flatMap(refNames)
     case SchemaDefinition.AllOf(schemas)             => schemas.flatMap(refNames)
     case SchemaDefinition.OneOf(schemas, _, mapping) =>

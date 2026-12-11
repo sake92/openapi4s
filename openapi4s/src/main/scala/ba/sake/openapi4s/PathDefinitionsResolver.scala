@@ -343,7 +343,7 @@ class PathDefinitionsResolver(
       namedByName: Map[String, SchemaDefinition]
   ): SchemaDefinition = {
     def objProps(s: SchemaDefinition, seen: Set[String]): Option[List[SchemaProperty]] = s match {
-      case SchemaDefinition.Obj(props)                        => Some(props)
+      case SchemaDefinition.Obj(props, _)                     => Some(props)
       case SchemaDefinition.Named(_, inner)                   => objProps(inner, seen)
       case SchemaDefinition.Ref(name) if !seen.contains(name) => namedByName.get(name).flatMap(objProps(_, seen + name))
       case SchemaDefinition.AllOf(members)                    =>
@@ -354,7 +354,7 @@ class PathDefinitionsResolver(
     def go(s: SchemaDefinition): SchemaDefinition = s match {
       case allOf: SchemaDefinition.AllOf if allOf.schemas.size > 1 =>
         objProps(allOf, Set.empty).map(props => go(SchemaDefinition.Obj(props))).getOrElse(allOf)
-      case SchemaDefinition.Obj(props) => SchemaDefinition.Obj(props.map(p => p.copy(schema = go(p.schema))))
+      case obj: SchemaDefinition.Obj   => obj.copy(properties = obj.properties.map(p => p.copy(schema = go(p.schema))))
       case SchemaDefinition.Opt(inner) => SchemaDefinition.optional(go(inner))
       case SchemaDefinition.Arr(inner, mi, ma, uni) => SchemaDefinition.Arr(go(inner), mi, ma, uni)
       case SchemaDefinition.MapObj(value)           => SchemaDefinition.MapObj(value.map(go))

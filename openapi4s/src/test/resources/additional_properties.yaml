@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: additionalProperties next to named properties
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    # typed additionalProperties: values are still captured as Json
+    Settings:
+      type: object
+      required: [theme]
+      properties:
+        theme:
+          type: string
+      additionalProperties:
+        type: integer
+    Open:
+      type: object
+      properties:
+        name:
+          type: string
+      additionalProperties: true
+    Closed:
+      type: object
+      properties:
+        name:
+          type: string
+      additionalProperties: false
+    # no additionalProperties keyword: no catch-all field
+    Plain:
+      type: object
+      properties:
+        name:
+          type: string
+    # a property already uses the default field name
+    Clash:
+      type: object
+      properties:
+        additionalProperties:
+          type: string
+      additionalProperties: true
+    Pet:
+      oneOf:
+        - $ref: "#/components/schemas/Cat"
+      discriminator:
+        propertyName: kind
+    Cat:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+      additionalProperties: true
+    Base:
+      type: object
+      properties:
+        id:
+          type: string
+      additionalProperties: true
+    Extended:
+      allOf:
+        - $ref: "#/components/schemas/Base"
+        - type: object
+          properties:
+            label:
+              type: string

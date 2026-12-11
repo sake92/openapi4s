@@ -18,7 +18,8 @@ Each named schema (an entry in `components.schemas`, a JSON Schema file, or a `$
 | `allOf` | one `case class` with the merged properties |
 | `$ref` | the referenced model's type |
 | `array` | `Seq[T]`, or `Set[T]` with `uniqueItems: true` |
-| `object` with `additionalProperties` | `Map[String, T]` |
+| `object` with only `additionalProperties` | `Map[String, T]` |
+| `object` with `properties` and `additionalProperties` | `case class` with an extra `@other additionalProperties: Map[String, Json]` field (Tupson only) |
 | `string` | `String` (also for `password`, `email` and `byte` formats) |
 | `string`, format `uuid` | `UUID` |
 | `string`, format `date` | `LocalDate` |

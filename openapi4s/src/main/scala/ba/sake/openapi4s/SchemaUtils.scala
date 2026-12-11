@@ -49,7 +49,7 @@ object SchemaUtils {
     case _: SchemaDefinition.Const         => fallbackAnyType
     case SchemaDefinition.Ref(name)        => ScalaIdents.typeName(name.capitalize)
     case SchemaDefinition.Named(name, _)   => ScalaIdents.typeName(name.capitalize)
-    case SchemaDefinition.Obj(_)           =>
+    case SchemaDefinition.Obj(_, _)        =>
       throw new UnsupportedSchemaException(s"Cannot make up an ad hoc type for 'object' [${context}]")
     case SchemaDefinition.MapObj(valueSchemaOpt) =>
       valueSchemaOpt match {

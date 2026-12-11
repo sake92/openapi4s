@@ -25,7 +25,12 @@ object SchemaDefinition {
   case class DateTime(default: Option[String]) extends SchemaDefinition
   case class Opt(schema: SchemaDefinition) extends SchemaDefinition
   case class Ref(name: String) extends SchemaDefinition
-  case class Obj(properties: List[SchemaProperty]) extends NameableSchemaDefinition
+
+  /** @param additionalProperties
+    *   the schema declares `additionalProperties` (other than `false`) next to its named properties
+    */
+  case class Obj(properties: List[SchemaProperty], additionalProperties: Boolean = false)
+      extends NameableSchemaDefinition
   case class Enum(values: List[String], default: Option[String]) extends NameableSchemaDefinition
   case class EnumLiterals(values: List[EnumLiteral], default: Option[String]) extends NameableSchemaDefinition
   case class Const(value: EnumLiteral, default: Option[String]) extends NameableSchemaDefinition

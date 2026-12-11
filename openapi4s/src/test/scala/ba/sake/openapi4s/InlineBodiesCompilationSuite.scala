@@ -39,8 +39,8 @@ class InlineBodiesCompilationSuite extends munit.FunSuite {
       .find(_.operationId == "getContact")
       .get
     val props = op.resBody.map(_.schema) match {
-      case Some(SchemaDefinition.Obj(props)) => props.map(_.name)
-      case other                             => fail(s"Expected a flattened object, got ${other}")
+      case Some(SchemaDefinition.Obj(props, _)) => props.map(_.name)
+      case other                                => fail(s"Expected a flattened object, got ${other}")
     }
     assertEquals(props, List("id", "email", "listIds"))
   }
