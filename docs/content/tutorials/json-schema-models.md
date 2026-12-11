@@ -65,14 +65,14 @@ With `--url` set to a folder, OpenAPI4s reads every `.json` file in it, includin
 package com.example.models
 import ba.sake.tupson.*
 import ba.sake.validson.Validator
-case class Person(name: String, age: Option[Long], email: Option[String], address: Address) derives JsonRW
+case class Person(name: String, age: Patch[Long] = Patch.Keep, email: Patch[String] = Patch.Keep, address: Address) derives JsonRW
 object Person { given Validator[Person] = Validator.derived[Person].minLength(_.name, 1) }
 ```
 
 Notice how the schema maps to Scala:
 
 - each schema's `title` becomes the class name;
-- properties that are not `required` become `Option`s;
+- properties that are not `required` become [`Patch`](https://sake92.github.io/tupson/howtos/patch-requests.html) fields: `Patch.Keep` leaves the key out, `Patch.Set(value)` writes it;
 - the `$ref` becomes the `Address` type;
 - `minLength` becomes a [Validson](https://github.com/sake92/validson) rule.
 
@@ -99,7 +99,7 @@ import com.example.models.*
   val person = json.parseJson[Person]
   println(person)
 
-  println(person.copy(age = Some(37)).toJson())
+  println(person.copy(age = Patch.Set(37)).toJson())
 
   val invalid = person.copy(name = "")
   println(invalid.validate)
@@ -112,14 +112,14 @@ scala-cli run .
 ```
 
 ```
-Person(Ada,Some(36),None,Address(Main St 1,London))
-{"name":"Ada","age":37,"email":null,"address":{"street":"Main St 1","city":"London"}}
+Person(Ada,Set(36),Keep,Address(Main St 1,London))
+{"name":"Ada","age":37,"address":{"street":"Main St 1","city":"London"}}
 List(ValidationError($.name,must be >= 1,))
 ```
 
 ## 5. Change a schema
 
-Add a `phone` property to `person.json`, then run the generation command again. `Person` gets a new `phone: Option[String]` field.
+Add a `phone` property to `person.json`, then run the generation command again. `Person` gets a new `phone: Patch[String] = Patch.Keep` field.
 OpenAPI4s merges changes into the existing files instead of overwriting them, so code you add to a generated file stays there.
 
 ## Going further

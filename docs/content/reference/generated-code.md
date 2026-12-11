@@ -12,7 +12,8 @@ Each named schema (an entry in `components.schemas`, a JSON Schema file, or a `$
 | Schema | Scala |
 |---|---|
 | `object` with `properties` | `case class` |
-| property not in `required` | `Option[T]` |
+| property not in `required` | Tupson: `Patch[T] = Patch.Keep`, left out of the JSON when unset; Circe: `Option[T]` |
+| `nullable: true` (or `type: [T, "null"]`) property | `Option[T]`; with Tupson, `Patch[Option[T]]` if also not `required` |
 | `string` enum | `enum` |
 | `oneOf` of `$ref`s | a sealed type with one case per referenced model; `discriminator` and its `mapping` are used when present |
 | `allOf` | one `case class` with the merged properties |

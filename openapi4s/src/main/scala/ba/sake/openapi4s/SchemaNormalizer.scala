@@ -88,7 +88,16 @@ private[openapi4s] object SchemaNormalizer {
       props.foldLeft(List.empty[SchemaProperty]) { (acc, property) =>
         acc.indexWhere(_.name == property.name) match {
           case -1    => acc :+ property
-          case index => acc.updated(index, property.copy(schema = intersect(acc(index).schema, property.schema)))
+          case index =>
+            val existing = acc(index)
+            // one allOf member requiring the key makes it required
+            acc.updated(
+              index,
+              property.copy(
+                valueSchema = intersect(existing.valueSchema, property.valueSchema),
+                required = existing.required || property.required
+              )
+            )
         }
       }
 
@@ -104,7 +113,8 @@ private[openapi4s] object SchemaNormalizer {
       case all: SchemaDefinition.AllOf if hasLiteralRefinement(all) =>
         visit(SchemaDefinition.Obj(properties(all, Set.empty), hasAdditionalProperties(all, Set.empty)))
       case all: SchemaDefinition.AllOf => all
-      case obj: SchemaDefinition.Obj => obj.copy(properties = obj.properties.map(p => p.copy(schema = visit(p.schema))))
+      case obj: SchemaDefinition.Obj   =>
+        obj.copy(properties = obj.properties.map(p => p.copy(valueSchema = visit(p.valueSchema))))
       case SchemaDefinition.Opt(inner)                   => SchemaDefinition.optional(visit(inner))
       case SchemaDefinition.Arr(inner, min, max, unique) => SchemaDefinition.Arr(visit(inner), min, max, unique)
       case SchemaDefinition.AnyOf(members)               => SchemaDefinition.AnyOf(members.map(visit))

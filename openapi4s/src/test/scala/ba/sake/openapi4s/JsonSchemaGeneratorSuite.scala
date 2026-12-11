@@ -16,8 +16,9 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
           "cycles":{"type":"array","items":{"type":"string"}},
           "truncation":{"type":"object","required":["omitted"],"properties":{"omitted":{"type":"integer"}}}
         }},
-        "Edge":{"type":"object","required":["source","target"],"properties":{
-          "source":{"type":"string"},"target":{"type":"string"},"weight":{"type":"integer","default":1}
+        "Edge":{"type":"object","required":["source","target","weight"],"properties":{
+          "source":{"type":"string"},"target":{"type":"string"},"weight":{"type":["integer","null"],"default":1},
+          "priority":{"type":"integer","default":2}
         }}
       }
     }"""
@@ -53,23 +54,28 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
   test("inline object allOf retains required field and narrows scope to const") {
     val generated = generate(schemas())
     assert(
-      generated.contains("""packages: (scope: "packages", cycles: Seq[String], truncation: Option[(omitted: Long)])"""),
+      generated.contains("""packages: (scope: "packages", cycles: Seq[String], truncation: Patch[(omitted: Long)])"""),
       generated
     )
     assert(generated.contains("scope: \"packages\""), generated)
-    assert(generated.contains("truncation: Option["), generated)
+    assert(generated.contains("truncation: Patch["), generated)
     assert(!generated.contains("Option[Option["), generated)
   }
 
   test("nullable referenced object stays typed instead of generic JSON") {
     val generated = generate(schemas())
-    assert(generated.contains("files: Option[ScopeReport]"), generated)
+    assert(generated.contains("files: Patch[Option[ScopeReport]] = Patch.Keep"), generated)
     assert(!generated.contains("Option[Json]"), generated)
   }
 
-  test("optional integer schema default becomes a constructor default") {
+  test("required nullable integer schema default becomes a constructor default") {
     val generated = generate(schemas())
     assert(generated.contains("weight: Option[Long] = Some(1L)"), generated)
+  }
+
+  test("a key that may be left out defaults to Patch.Keep, even with a schema default") {
+    val generated = generate(schemas())
+    assert(generated.contains("priority: Patch[Long] = Patch.Keep"), generated)
   }
 
   test("anonymous objects stay named tuples, skipping defaults and keeping non-identifier keys") {
@@ -83,7 +89,7 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
     }"""
     )
     val generated = generate(folder)
-    assert(generated.contains("retry: (`max-attempts`: Option[Long], `@id`: Option[String])"), generated)
+    assert(generated.contains("retry: (`max-attempts`: Patch[Long], `@id`: Patch[String])"), generated)
     assert(!generated.contains("Settings__"), generated)
   }
 

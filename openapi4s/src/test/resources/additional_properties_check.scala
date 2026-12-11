@@ -19,7 +19,7 @@ object AdditionalPropertiesCheck {
     assert(roundTrip[Open]("""{"name":"y"}""").additionalProperties.isEmpty)
 
     val clash = roundTrip[Clash]("""{"additionalProperties":"named","other":1}""")
-    assert(clash.additionalProperties == Some("named"), clash)
+    assert(clash.additionalProperties == Patch.Set("named"), clash)
     assert(clash._additionalProperties == Map("other" -> Json.Num("1")), clash)
 
     val pet = roundTrip[Pet]("""{"kind":"Cat","name":"Milo","lives":9}""")

@@ -73,13 +73,11 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
     val generatedModelSources = normalized match {
       case obj: SchemaDefinition.Obj =>
         val params = obj.properties.flatMap { property =>
-          val default = TupsonModelDefaults.optionalDefault(property.schema)
+          val default = TupsonModelDefaults.propertyDefault(property)
           try {
-            val propertyTpe = TupsonTypeResolver.resolveType(
-              property.schema,
-              Some(property.name),
+            val propertyTpe = TupsonTypeResolver.propertyType(
+              property,
               Some(namedSchemaName),
-              allowNullable = true,
               context = s"${namedSchemaName}.${property.name}",
               fallbackAnyType = t"Json"
             )

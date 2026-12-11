@@ -122,7 +122,7 @@ class SchemaDefinitionResolver extends LazyLogging {
     case SchemaDefinition.MapObj(valueSchema) =>
       SchemaDefinition.MapObj(valueSchema.map(normalize(_, seenAliases)))
     case obj: SchemaDefinition.Obj =>
-      obj.copy(properties = obj.properties.map(p => p.copy(schema = normalize(p.schema, seenAliases))))
+      obj.copy(properties = obj.properties.map(p => p.copy(valueSchema = normalize(p.valueSchema, seenAliases))))
     case SchemaDefinition.Ref(name) =>
       aliasSchemaDefs.get(name) match {
         case Some(_) if seenAliases.contains(name) =>
@@ -317,9 +317,8 @@ class SchemaDefinitionResolver extends LazyLogging {
       .map(_.asScala)
       .getOrElse(List.empty)
       .map { case (propertyKey, property) =>
-        val coreSchema = resolveSchema(property, s"${context}.${propertyKey}")
-        val schema = if (requiredProperties(propertyKey)) coreSchema else SchemaDefinition.optional(coreSchema)
-        SchemaProperty(propertyKey, schema)
+        val valueSchema = resolveSchema(property, s"${context}.${propertyKey}")
+        SchemaProperty(propertyKey, valueSchema, required = requiredProperties(propertyKey))
       }
       .toList
       .foldLeft(List.empty[SchemaProperty]) { (acc, p) =>

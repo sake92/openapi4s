@@ -45,6 +45,27 @@ object TupsonTypeResolver extends LazyLogging {
       SchemaUtils.resolveType(other, propertyName, parentTypeName, allowNullable, context, fallbackAnyType)
   }
 
+  /** A key that may be left out is a `Patch`, so an unset field is omitted instead of written as `null`. A nullable
+    * value is an `Option` inside it, e.g. `Patch[Option[String]]`.
+    */
+  def propertyType(
+      property: SchemaProperty,
+      parentTypeName: Option[String],
+      context: String,
+      fallbackAnyType: Type
+  ): Type = {
+    val valueType =
+      resolveType(
+        property.valueSchema,
+        Some(property.name),
+        parentTypeName,
+        allowNullable = true,
+        context,
+        fallbackAnyType
+      )
+    if (property.required) valueType else t"Patch[$valueType]"
+  }
+
   // _1, _2... are reserved for tuple elements; an empty name or one with a backtick can't be backticked
   private def isInvalidNamedTupleField(name: String): Boolean =
     name.isEmpty || name.contains('`') || name.matches("_[0-9]+")
@@ -63,7 +84,7 @@ object TupsonTypeResolver extends LazyLogging {
           // TypedParam names are not auto-backticked by the syntax printer, so sanitize explicitly;
           // tupson reads and writes the original key, e.g. `foo-bar`
           Type.Name(ScalaIdents.sanitize(p.name)),
-          resolveType(p.schema, Some(p.name), None, allowNullable = true, s"$context.${p.name}", fallbackAnyType),
+          propertyType(p, None, s"$context.${p.name}", fallbackAnyType),
           Nil
         )
       }

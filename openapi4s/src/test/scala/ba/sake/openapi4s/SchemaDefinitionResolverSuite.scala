@@ -21,12 +21,12 @@ class SchemaDefinitionResolverSuite extends munit.FunSuite {
         "Pet",
         Obj(
           List(
-            SchemaProperty("id", Opt(Int64(None, None, None))),
+            SchemaProperty("id", Int64(None, None, None), required = false),
             SchemaProperty("name", Str(None, None, None, None)),
-            SchemaProperty("category", Opt(Ref("Category"))),
+            SchemaProperty("category", Ref("Category"), required = false),
             SchemaProperty("photoUrls", Arr(Str(None, None, None, None), None, None, uniqueItems = false)),
-            SchemaProperty("tags", Opt(Arr(Ref("Tag"), None, None, uniqueItems = false))),
-            SchemaProperty("status", Opt(Enum(List("available", "pending", "sold"), None)))
+            SchemaProperty("tags", Arr(Ref("Tag"), None, None, uniqueItems = false), required = false),
+            SchemaProperty("status", Enum(List("available", "pending", "sold"), None), required = false)
           )
         )
       )
@@ -194,7 +194,10 @@ class SchemaDefinitionResolverSuite extends munit.FunSuite {
     val device = openApiDefinition.namedSchemaDefinitions.defs.find(_.name == "Device").get
     assertEquals(
       device,
-      Named("Device", Obj(List(SchemaProperty("devicePlatform", Opt(Enum(List("web", "mob"), None))))))
+      Named(
+        "Device",
+        Obj(List(SchemaProperty("devicePlatform", Opt(Enum(List("web", "mob"), None)), required = false)))
+      )
     )
   }
 
@@ -207,8 +210,8 @@ class SchemaDefinitionResolverSuite extends munit.FunSuite {
         "Thing",
         Obj(
           List(
-            SchemaProperty("id", Opt(Uuid(None))),
-            SchemaProperty("status", Opt(Enum(List("open"), None)))
+            SchemaProperty("id", Uuid(None), required = false),
+            SchemaProperty("status", Enum(List("open"), None), required = false)
           )
         )
       )
@@ -228,7 +231,7 @@ class SchemaDefinitionResolverSuite extends munit.FunSuite {
       holder,
       SchemaDefinition.Named(
         "Holder",
-        Obj(List(SchemaProperty("tags", Opt(Arr(Str(None, None, None, None), None, None, false)))))
+        Obj(List(SchemaProperty("tags", Arr(Str(None, None, None, None), None, None, false), required = false)))
       )
     )
   }
@@ -241,7 +244,7 @@ class SchemaDefinitionResolverSuite extends munit.FunSuite {
     )
     assertEquals(
       openApiDefinition.namedSchemaDefinitions.defs.find(_.name == "Config").get,
-      SchemaDefinition.Named("Config", Obj(List(SchemaProperty("ssl", Opt(Ref("InsecureSsl"))))))
+      SchemaDefinition.Named("Config", Obj(List(SchemaProperty("ssl", Ref("InsecureSsl"), required = false))))
     )
   }
 
@@ -250,7 +253,7 @@ class SchemaDefinitionResolverSuite extends munit.FunSuite {
     val holder = openApiDefinition.namedSchemaDefinitions.defs.find(_.name == "Holder").get
     assertEquals(
       holder,
-      SchemaDefinition.Named("Holder", Obj(List(SchemaProperty("orgRule", Opt(Ref("OrgRule"))))))
+      SchemaDefinition.Named("Holder", Obj(List(SchemaProperty("orgRule", Ref("OrgRule"), required = false))))
     )
     // both oneOfs are generated as models (union type aliases)
     assertEquals(

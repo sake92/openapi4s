@@ -107,8 +107,8 @@ class TupsonGeneratorSuite extends munit.FunSuite {
 
     val deviceFile = readGeneratedFile(baseFolder, "models/Device.scala")
     assert(
-      deviceFile.contains("devicePlatform: Option[\"web\" | \"mob\"]"),
-      s"optional nullable enum should have one Option level:\n$deviceFile"
+      deviceFile.contains("devicePlatform: Patch[Option[\"web\" | \"mob\"]] = Patch.Keep"),
+      s"optional nullable enum should be one Option level inside Patch:\n$deviceFile"
     )
   }
 

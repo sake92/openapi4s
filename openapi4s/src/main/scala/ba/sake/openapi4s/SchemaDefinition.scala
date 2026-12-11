@@ -65,4 +65,13 @@ object EnumLiteral {
   case class BoolValue(value: Boolean) extends EnumLiteral
 }
 
-case class SchemaProperty(name: String, schema: SchemaDefinition)
+/** @param valueSchema
+  *   the schema of the value when the key is present; it is an `Opt` only if the value itself is nullable
+  * @param required
+  *   whether the key must be present
+  */
+case class SchemaProperty(name: String, valueSchema: SchemaDefinition, required: Boolean = true) {
+
+  /** The value schema, made optional when the key may be left out. Use it where absent and null mean the same. */
+  def schema: SchemaDefinition = if (required) valueSchema else SchemaDefinition.optional(valueSchema)
+}

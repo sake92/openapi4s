@@ -5,8 +5,15 @@ import scala.meta._
 import scala.meta.dialects.Scala34
 import ba.sake.openapi4s.exceptions.UnsupportedSchemaException
 
-/** Missing optional scalars can use constructor defaults; explicit null stays None. */
+/** Constructor defaults, so a model can be built without naming every field. */
 private[tupson] object TupsonModelDefaults {
+
+  /** A key that may be left out defaults to `Patch.Keep`, even with a schema `default`: writing the default would
+    * overwrite the server's value, e.g. in an update request. A required nullable scalar uses its schema default.
+    */
+  def propertyDefault(property: SchemaProperty): Option[Term] =
+    if (property.required) optionalDefault(property.valueSchema) else Some(q"Patch.Keep")
+
   def optionalDefault(schema: SchemaDefinition): Option[Term] = schema match {
     case SchemaDefinition.Opt(SchemaDefinition.Int32(Some(value), _, _)) =>
       Some(q"Some(${Lit.Int(integerDefault(value, "Int32").intValueExact())})")
