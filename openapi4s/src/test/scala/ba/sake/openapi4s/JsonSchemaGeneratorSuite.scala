@@ -52,7 +52,10 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
 
   test("inline object allOf retains required field and narrows scope to const") {
     val generated = generate(schemas())
-    assert(generated.contains("packages: Report__packages"), generated)
+    assert(
+      generated.contains("""packages: (scope: "packages", cycles: Seq[String], truncation: Option[(omitted: Long)])"""),
+      generated
+    )
     assert(generated.contains("scope: \"packages\""), generated)
     assert(generated.contains("truncation: Option["), generated)
     assert(!generated.contains("Option[Option["), generated)
@@ -67,6 +70,21 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
   test("optional integer schema default becomes a constructor default") {
     val generated = generate(schemas())
     assert(generated.contains("weight: Option[Long] = Some(1L)"), generated)
+  }
+
+  test("anonymous objects stay named tuples, skipping defaults and keeping non-identifier keys") {
+    val folder = Files.createTempDirectory("json-schema-anonymous")
+    Files.writeString(
+      folder.resolve("settings.json"),
+      """{
+      "title":"Settings","type":"object","required":["retry"],"properties":{
+        "retry":{"type":"object","properties":{"max-attempts":{"type":"integer","default":3},"@id":{"type":"string"}}}
+      }
+    }"""
+    )
+    val generated = generate(folder)
+    assert(generated.contains("retry: (`max-attempts`: Option[Long], `@id`: Option[String])"), generated)
+    assert(!generated.contains("Settings__"), generated)
   }
 
   test("decimal integer defaults generate exact constructor literals") {

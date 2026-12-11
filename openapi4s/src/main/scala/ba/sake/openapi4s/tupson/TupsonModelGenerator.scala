@@ -70,27 +70,7 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
       openApiDefinition.namedSchemaDefinitions.defs.map(d => d.name -> d.schema).toMap,
       namedSchemaName
     )
-    val liftedModels = scala.collection.mutable.ListBuffer.empty[SchemaDefinition.Named]
-    def liftOptionalObjects(schema: SchemaDefinition, path: String): SchemaDefinition = schema match {
-      case obj: SchemaDefinition.Obj if obj.properties.exists(_.schema.isInstanceOf[SchemaDefinition.Opt]) =>
-        val name = s"${namedSchemaName}__${path}"
-        liftedModels += SchemaDefinition.Named(name, obj)
-        SchemaDefinition.Ref(name)
-      case SchemaDefinition.Opt(inner)                   => SchemaDefinition.optional(liftOptionalObjects(inner, path))
-      case SchemaDefinition.Arr(inner, min, max, unique) =>
-        SchemaDefinition.Arr(liftOptionalObjects(inner, s"${path}__item"), min, max, unique)
-      case SchemaDefinition.AnyOf(members) =>
-        SchemaDefinition.AnyOf(members.zipWithIndex.map { case (member, index) =>
-          liftOptionalObjects(member, s"${path}__${index}")
-        })
-      case other => other
-    }
-    val renderable = normalized match {
-      case SchemaDefinition.Obj(props) =>
-        SchemaDefinition.Obj(props.map(p => p.copy(schema = liftOptionalObjects(p.schema, p.name))))
-      case other => other
-    }
-    val generatedModelSources = renderable match {
+    val generatedModelSources = normalized match {
       case obj: SchemaDefinition.Obj =>
         val params = obj.properties.flatMap { property =>
           val default = TupsonModelDefaults.optionalDefault(property.schema)
@@ -207,7 +187,7 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
         List.empty
     }
     generatedNamedSchemas += namedSchemaName
-    generatedModelSources ++ liftedModels.toList.flatMap(model => generateModelSources(model, None))
+    generatedModelSources
   }
 
   private def isTypeAliasSchema(s: NameableSchemaDefinition): Boolean = s match {
