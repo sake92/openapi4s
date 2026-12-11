@@ -21,7 +21,7 @@ Notes:
 
 - `deder exec -t test` needs `scala-cli` on PATH (compilation suites compile generated Scala 3 sources). Override the binary with `SCALA_CLI_BIN`.
 - `GithubCompilationSuite` / `JiraCompilationSuite` are `.ignore`d by default; un-ignore to run locally (slow, needs big heap). Compiler JVM heap: `OPENAPI4S_COMPILE_XMX` (default `6g`).
-- On release: bump versions in `README.md` (CLI example, backend dependency table) — see TODOs in `DEV.md`.
+- On release: bump versions in `README.md` (CLI example, backend dependency table) — see `TODO.md`.
 
 ## Key Conventions
 
@@ -38,7 +38,8 @@ Notes:
 | Need | File |
 |------|------|
 | User docs | `README.md` |
-| Dev notes / TODOs / release | `DEV.md` |
+| Dev notes / release | `DEV.md` |
+| TODOs | `TODO.md` |
 
 ## Commit Attribution
 

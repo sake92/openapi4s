@@ -1,10 +1,3 @@
-
-TODOs:
-- support default values
-- add more tests https://github.com/swagger-api/swagger-parser/blob/master/modules/swagger-parser-v3/src/test/resources
-- on release: update the CLI version in `docs/_data/project.yaml` and the fenced CLI examples in `docs/content/`
-- mill-openapi4s plugin: expose `--client` / `--tags` flags (separate repo)
-
 Build prerequisites: JDK 21+, [Deder](https://sake92.github.io/deder/), and `scala-cli`.
 The build schema is pinned in `deder.pkl`.
 
