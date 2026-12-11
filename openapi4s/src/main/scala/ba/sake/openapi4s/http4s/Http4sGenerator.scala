@@ -19,22 +19,22 @@ class Http4sGenerator(
     with LazyLogging {
 
   override def generate(): Seq[GeneratedFileSource] = {
-    val groupedByTag = openApiDefinition.pathDefinitions.defs.groupBy(_.getTag)
-    groupedByTag.flatMap { case (tag, pathDefinitions) =>
-      generateRouteSources(tag, pathDefinitions)
+    val groupedByTag = PathDefinitions.groupByTagClassName(openApiDefinition.pathDefinitions.defs)
+    groupedByTag.flatMap { case (tagClassName, pathDefinitions) =>
+      generateRouteSources(tagClassName, pathDefinitions)
     }
   }.toList
 
   private def generateRouteSources(
-      tag: String,
+      tagClassName: String,
       pathDefinitions: List[PathDefinition]
   ): List[GeneratedFileSource] = {
-    val controllerName = CaseUtils.toCamelCase(tag, true, '_') + "Routes"
+    val controllerName = tagClassName + "Routes"
     val controllerTypeName = Type.Name(controllerName)
     val matcherNames = mutable.LinkedHashMap.empty[QueryParam, Term.Name]
     val routeDefinitions = pathDefinitions.map { pathDef =>
       val pathSegmentPatterns = pathDef.pathSegments.map {
-        case PathSegment.Literal(value) => Lit.String(value)
+        case PathSegment.Literal(value)      => Lit.String(value)
         case PathSegment.Param(name, schema) =>
           try {
             SchemaUtils.resolveType(
@@ -45,11 +45,11 @@ class Http4sGenerator(
               s"${pathDef.method} '${pathDef.path}' path param",
               fallbackAnyType = t"String"
             )
-            Pat.Var(ScalaIdents.termName(name))
+            Pat.Var(ScalaIdents.patVarName(name))
           } catch {
             case e: UnsupportedSchemaException =>
               logger.warn(e.toString)
-              Pat.Var(ScalaIdents.termName(name))
+              Pat.Var(ScalaIdents.patVarName(name))
           }
       }
 
@@ -68,7 +68,7 @@ class Http4sGenerator(
       )
 
       val pathBindings = pathDef.pathSegments.collect { case PathSegment.Param(name, _) =>
-        ScalaIdents.termName(name).value
+        ScalaIdents.patVarName(name).value
       }
       val takenBindings = mutable.Set("req", "reqBody", "resp") ++ pathBindings
       val (queryMatchers, queryPatterns) = pathDef.queryParams.zipWithIndex.map { case (qp, paramIndex) =>
@@ -220,7 +220,7 @@ class Http4sGenerator(
       case SchemaDefinition.Opt(inner)                                 => resolveQuerySchema(inner, seen)
       case named @ SchemaDefinition.Named(_, _: SchemaDefinition.Enum) => named
       case SchemaDefinition.Named(_, inner)                            => resolveQuerySchema(inner, seen)
-      case SchemaDefinition.Ref(name) if !seen(name) =>
+      case SchemaDefinition.Ref(name) if !seen(name)                   =>
         val named = openApiDefinition.namedSchemaDefinitions.defs.find(_.name == name).getOrElse {
           throw new UnsupportedSchemaException(s"Unknown query parameter schema '$name'")
         }
@@ -233,7 +233,7 @@ class Http4sGenerator(
   private def queryParamType(schema: SchemaDefinition): Type = schema match {
     case _: SchemaDefinition.Enum         => t"String"
     case SchemaDefinition.Const(value, _) => literalType(value)
-    case other =>
+    case other                            =>
       SchemaUtils.resolveType(
         other,
         None,

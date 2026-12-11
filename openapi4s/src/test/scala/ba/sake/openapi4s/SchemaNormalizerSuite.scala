@@ -89,7 +89,7 @@ class SchemaNormalizerSuite extends munit.FunSuite {
       assert(rendered.contains("count: Long"), rendered)
       assert(rendered.contains(if (backend == "tupson") "kind: \"ready\"" else "kind: Json"), rendered)
       val dependencies =
-        if (backend == "tupson") Seq("ba.sake::tupson:0.34.0", "ba.sake::validson:0.20.0")
+        if (backend == "tupson") Seq("ba.sake::tupson:0.35.1-SNAPSHOT", "ba.sake::validson:0.20.0")
         else Seq("io.circe::circe-core:0.14.17", "io.circe::circe-generic:0.14.17")
       CompilationTestUtils.compileGenerated(config.baseFolder.resolve("example"), "3.9.0", dependencies)
     }

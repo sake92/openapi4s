@@ -16,7 +16,7 @@ class TupsonCompilationSuite extends munit.FunSuite {
     CompilationTestUtils.compileGenerated(
       baseFolder.resolve("com/example/features"),
       scalaVersion = "3.9.0",
-      dependencies = Seq("ba.sake::tupson:0.34.0", "ba.sake::validson:0.20.0")
+      dependencies = Seq("ba.sake::tupson:0.35.1-SNAPSHOT", "ba.sake::validson:0.20.0")
     )
   }
 
@@ -25,7 +25,7 @@ class TupsonCompilationSuite extends munit.FunSuite {
     CompilationTestUtils.compileGenerated(
       baseFolder.resolve("com/example/const"),
       scalaVersion = "3.9.0",
-      dependencies = Seq("ba.sake::tupson:0.34.0", "ba.sake::validson:0.20.0")
+      dependencies = Seq("ba.sake::tupson:0.35.1-SNAPSHOT", "ba.sake::validson:0.20.0")
     )
   }
 

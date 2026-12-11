@@ -28,7 +28,7 @@ class OpenApiWriter private (
     frameworkBackend,
     validationBackend,
     clientBackend,
-    OpenApiDefinition.parse(config.url)
+    OpenApiDefinition.parse(config.url, OpenApiWriter.inlineBodies(config))
   )
 
   private val merger = SourceMerger(mergeDefBodies = true)
@@ -85,7 +85,7 @@ object OpenApiWriter extends LazyLogging {
       )
     }
 
-    val parsedInput = OpenApiDefinition.parseInput(config.url)
+    val parsedInput = OpenApiDefinition.parseInput(config.url, inlineBodies(config))
     val generatesServerOrClient =
       frameworkId != FrameworkBackendId.NoFramework || clientId != ClientBackendId.NoClient
     if (parsedInput.isJsonSchema && generatesServerOrClient) {
@@ -133,6 +133,10 @@ object OpenApiWriter extends LazyLogging {
       parsedInput.definition
     )
   }
+
+  /** Tupson renders inline body objects as named tuples, so it can keep them. */
+  private[openapi4s] def inlineBodies(config: Config): Boolean =
+    ModelBackendId.fromString(config.models) == ModelBackendId.Tupson
 
   case class Config(
       url: String,

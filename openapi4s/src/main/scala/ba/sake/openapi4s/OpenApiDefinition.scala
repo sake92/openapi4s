@@ -32,17 +32,20 @@ object OpenApiDefinition extends LazyLogging {
 
   private[openapi4s] case class ParsedInput(definition: OpenApiDefinition, isJsonSchema: Boolean)
 
-  def parse(url: String): OpenApiDefinition = parseInput(url).definition
+  /** @param inlineBodies
+    *   keep inline (unnamed) object/union/map request and response bodies, see [[PathDefinitionsResolver]].
+    */
+  def parse(url: String, inlineBodies: Boolean = false): OpenApiDefinition = parseInput(url, inlineBodies).definition
 
-  private[openapi4s] def parseInput(url: String): ParsedInput =
+  private[openapi4s] def parseInput(url: String, inlineBodies: Boolean = false): ParsedInput =
     JsonSchemaDefinition.tryParse(url) match {
       case Some(definition) => ParsedInput(definition, isJsonSchema = true)
-      case None             => ParsedInput(parseOpenApi(url), isJsonSchema = false)
+      case None             => ParsedInput(parseOpenApi(url, inlineBodies), isJsonSchema = false)
     }
 
   def isJsonSchemaInput(url: String): Boolean = JsonSchemaDefinition.isInput(url)
 
-  private def parseOpenApi(url: String): OpenApiDefinition = {
+  private def parseOpenApi(url: String, inlineBodies: Boolean): OpenApiDefinition = {
     val result = new OpenAPIParser().readLocation(url, null, null)
     val openApi = result.getOpenAPI
     val errorMessagesOpt = Option(result.getMessages).map(_.asScala.toSeq).filterNot(_.isEmpty)
@@ -64,7 +67,7 @@ object OpenApiDefinition extends LazyLogging {
         case None =>
           NamedSchemaDefinitions(Seq.empty)
       }
-      val pathsResolver = new PathDefinitionsResolver(schemaDefinitionResolver)
+      val pathsResolver = new PathDefinitionsResolver(schemaDefinitionResolver, inlineBodies)
       val pathDefinitions = pathsResolver.resolve(openApi.getPaths, namedSchemaDefinitions)
       val componentResponses = Option(openApi.getComponents)
         .flatMap(c => Option(c.getResponses))

@@ -86,5 +86,15 @@ object ScalaIdents extends LazyLogging {
     Term.Name(sanitized)
   }
 
+  /** A plain identifier for a pattern variable. Backticks cannot be used there: in a pattern, `` `type` `` matches an
+    * existing value instead of binding a new variable. So invalid chars become `_` and keywords get a `_` suffix.
+    */
+  def patVarName(raw: String): Term.Name = {
+    val replaced = raw.map(c => if (c.isLetterOrDigit || c == '_') c else '_')
+    val prefixed = if (replaced.isEmpty || replaced.head.isDigit) s"_${replaced}" else replaced
+    val plain = if (isValid(prefixed)) prefixed else s"${prefixed}_"
+    termName(plain)
+  }
+
   def typeName(raw: String): Type.Name = Type.Name(raw)
 }

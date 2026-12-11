@@ -9,8 +9,13 @@ import scala.jdk.CollectionConverters._
 import io.swagger.v3.oas.models.Paths
 import io.swagger.v3.oas.models.responses.ApiResponse
 
+/** @param inlineBodies
+  *   keep request/response bodies that are inline (unnamed) objects, unions or maps. Only model backends that can
+  *   render them ad hoc (tupson, as named tuples) should enable this.
+  */
 class PathDefinitionsResolver(
-    schemaDefinitionResolver: SchemaDefinitionResolver
+    schemaDefinitionResolver: SchemaDefinitionResolver,
+    inlineBodies: Boolean = false
 ) extends LazyLogging {
 
   private val ApplicationJson = "application/json"
@@ -22,6 +27,9 @@ class PathDefinitionsResolver(
     val namedEnums = namedSchemas.defs.collect { case SchemaDefinition.Named(name, _: SchemaDefinition.Enum) =>
       name
     }.toSet
+    val namedByName = namedSchemas.defs.map(d => d.name -> d.schema).toMap
+    def prepareBody(schema: SchemaDefinition): SchemaDefinition =
+      if (inlineBodies) flattenInlineAllOf(schema, namedByName) else schema
     val pathDefs = Option(paths)
       .map(_.asScala)
       .getOrElse(Map.empty)
@@ -37,9 +45,10 @@ class PathDefinitionsResolver(
                 .map(_.get(ApplicationJson))
                 .flatMap(Option(_)) // java is a minefield of nulls
                 .flatMap { mediaType =>
-                  val bodySchema =
+                  val bodySchema = prepareBody(
                     schemaDefinitionResolver.resolveSchema(mediaType.getSchema, s"path ${method} '${pathKey}' req body")
-                  if (isAllowedBodySchema(bodySchema)) {
+                  )
+                  if (isAllowedBodySchema(bodySchema, inlineBodies)) {
                     Some(
                       ReqBodyDefinition(
                         schema = bodySchema,
@@ -70,12 +79,13 @@ class PathDefinitionsResolver(
                   .flatMap(Option(_))
                   .flatMap { mediaType =>
                     try {
-                      val bodySchema =
+                      val bodySchema = prepareBody(
                         schemaDefinitionResolver.resolveSchema(
                           mediaType.getSchema,
                           s"path ${method} '${pathKey}' res body"
                         )
-                      if (isAllowedBodySchema(bodySchema))
+                      )
+                      if (isAllowedBodySchema(bodySchema, inlineBodies))
                         Some(ResBodyDefinition(schema = bodySchema))
                       else {
                         logger.warn(
@@ -95,9 +105,11 @@ class PathDefinitionsResolver(
               .getOrElse(List.empty)
               .filter(_.getIn == "path")
               .map { param =>
-                val paramSchema = schemaDefinitionResolver.resolveSchema(
-                  param.getSchema,
-                  s"path ${method} '${pathKey}' path param '${param.getName}'"
+                val paramSchema = primitiveUnionAsString(
+                  schemaDefinitionResolver.resolveSchema(
+                    param.getSchema,
+                    s"path ${method} '${pathKey}' path param '${param.getName}'"
+                  )
                 )
                 if (!isAllowedPathParamSchema(paramSchema, namedEnums))
                   throw new UnsupportedSchemaException(
@@ -139,11 +151,12 @@ class PathDefinitionsResolver(
                 .getOrElse(List.empty)
                 .filter(_.getIn == "query")
                 .flatMap { param =>
-                  val paramSchema =
+                  val paramSchema = primitiveUnionAsString(
                     schemaDefinitionResolver.resolveSchema(
                       param.getSchema,
                       s"path ${method} '${pathKey}' query param '${param.getName}'"
                     )
+                  )
                   if (isAllowedQueryParamSchema(paramSchema))
                     Some(QueryParam(param.getName, paramSchema, Option(param.getRequired).exists(_.booleanValue)))
                   else {
@@ -163,11 +176,12 @@ class PathDefinitionsResolver(
                 .getOrElse(List.empty)
                 .filter(_.getIn == "header")
                 .flatMap { param =>
-                  val paramSchema =
+                  val paramSchema = primitiveUnionAsString(
                     schemaDefinitionResolver.resolveSchema(
                       param.getSchema,
                       s"path ${method} '${pathKey}' header param '${param.getName}'"
                     )
+                  )
                   if (isAllowedQueryParamSchema(paramSchema))
                     Some(HeaderParam(param.getName, paramSchema, Option(param.getRequired).exists(_.booleanValue)))
                   else {
@@ -300,8 +314,68 @@ class PathDefinitionsResolver(
     case _: SchemaDefinition.Unknown                => false
   }
 
+  /** A union of primitives (e.g. `oneOf: [string, integer]`) in a param is sent as text anyway, so it becomes a String.
+    */
+  private def primitiveUnionAsString(schema: SchemaDefinition): SchemaDefinition = {
+    def isPrimitive(s: SchemaDefinition): Boolean = s match {
+      case _: SchemaDefinition.Str | _: SchemaDefinition.Password | _: SchemaDefinition.Email |
+          _: SchemaDefinition.Int32 | _: SchemaDefinition.Int64 | _: SchemaDefinition.Num32 |
+          _: SchemaDefinition.Num64 | _: SchemaDefinition.Bool | _: SchemaDefinition.Uuid | _: SchemaDefinition.Date |
+          _: SchemaDefinition.DateTime | _: SchemaDefinition.Enum | _: SchemaDefinition.EnumLiterals |
+          _: SchemaDefinition.Const =>
+        true
+      case SchemaDefinition.Opt(inner) => isPrimitive(inner)
+      case _                           => false
+    }
+    val asString = SchemaDefinition.Str(None, None, None, None)
+    schema match {
+      case SchemaDefinition.Opt(inner) => SchemaDefinition.optional(primitiveUnionAsString(inner))
+      case SchemaDefinition.OneOf(members, _, _) if members.nonEmpty && members.forall(isPrimitive) => asString
+      case SchemaDefinition.AnyOf(members) if members.nonEmpty && members.forall(isPrimitive)       => asString
+      case other                                                                                    => other
+    }
+  }
+
+  /** Merges an inline `allOf` of objects (and `$ref`s to objects) into one object, recursively. Anything else is kept.
+    */
+  private def flattenInlineAllOf(
+      schema: SchemaDefinition,
+      namedByName: Map[String, SchemaDefinition]
+  ): SchemaDefinition = {
+    def objProps(s: SchemaDefinition, seen: Set[String]): Option[List[SchemaProperty]] = s match {
+      case SchemaDefinition.Obj(props)                        => Some(props)
+      case SchemaDefinition.Named(_, inner)                   => objProps(inner, seen)
+      case SchemaDefinition.Ref(name) if !seen.contains(name) => namedByName.get(name).flatMap(objProps(_, seen + name))
+      case SchemaDefinition.AllOf(members)                    =>
+        val parts = members.map(objProps(_, seen))
+        Option.when(parts.forall(_.isDefined))(parts.flatten.flatten.distinctBy(_.name))
+      case _ => None
+    }
+    def go(s: SchemaDefinition): SchemaDefinition = s match {
+      case allOf: SchemaDefinition.AllOf if allOf.schemas.size > 1 =>
+        objProps(allOf, Set.empty).map(props => go(SchemaDefinition.Obj(props))).getOrElse(allOf)
+      case SchemaDefinition.Obj(props) => SchemaDefinition.Obj(props.map(p => p.copy(schema = go(p.schema))))
+      case SchemaDefinition.Opt(inner) => SchemaDefinition.optional(go(inner))
+      case SchemaDefinition.Arr(inner, mi, ma, uni) => SchemaDefinition.Arr(go(inner), mi, ma, uni)
+      case SchemaDefinition.MapObj(value)           => SchemaDefinition.MapObj(value.map(go))
+      case SchemaDefinition.OneOf(ms, d, m)         => SchemaDefinition.OneOf(ms.map(go), d, m)
+      case SchemaDefinition.AnyOf(ms)               => SchemaDefinition.AnyOf(ms.map(go))
+      case other                                    => other
+    }
+    go(schema)
+  }
+
+  private def isAllowedBodySchema(schema: SchemaDefinition, inlineBodies: Boolean): Boolean = schema match {
+    case _: SchemaDefinition.Obj | _: SchemaDefinition.MapObj | _: SchemaDefinition.OneOf | _: SchemaDefinition.AnyOf
+        if inlineBodies =>
+      true
+    case SchemaDefinition.Opt(innerSchema)          => isAllowedBodySchema(innerSchema, inlineBodies)
+    case SchemaDefinition.Arr(innerSchema, _, _, _) => isAllowedBodySchema(innerSchema, inlineBodies)
+    case other                                      => isAllowedBodySchemaStrict(other)
+  }
+
   @tailrec
-  private def isAllowedBodySchema(schema: SchemaDefinition): Boolean = schema match {
+  private def isAllowedBodySchemaStrict(schema: SchemaDefinition): Boolean = schema match {
     case _: SchemaDefinition.Str                    => true
     case _: SchemaDefinition.Password               => true
     case _: SchemaDefinition.Email                  => true
@@ -314,11 +388,11 @@ class PathDefinitionsResolver(
     case _: SchemaDefinition.Uuid                   => true
     case _: SchemaDefinition.Date                   => true
     case _: SchemaDefinition.DateTime               => true
-    case SchemaDefinition.Opt(innerSchema)          => isAllowedBodySchema(innerSchema)
+    case SchemaDefinition.Opt(innerSchema)          => isAllowedBodySchemaStrict(innerSchema)
     case _: SchemaDefinition.Enum                   => true
     case _: SchemaDefinition.EnumLiterals           => true
     case _: SchemaDefinition.Const                  => true
-    case SchemaDefinition.Arr(innerSchema, _, _, _) => isAllowedBodySchema(innerSchema)
+    case SchemaDefinition.Arr(innerSchema, _, _, _) => isAllowedBodySchemaStrict(innerSchema)
     case _: SchemaDefinition.Ref                    => true
     case _: SchemaDefinition.Named                  => true
     case _: SchemaDefinition.Obj                    => false

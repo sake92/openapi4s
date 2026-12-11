@@ -28,9 +28,9 @@ class SttpClientGenerator(
     with LazyLogging {
 
   override def generate(): Seq[GeneratedFileSource] = {
-    val groupedByTag = openApiDefinition.pathDefinitions.defs.groupBy(_.getTag)
-    val clientSources = groupedByTag.flatMap { case (tag, pathDefinitions) =>
-      generateClientSources(tag, pathDefinitions)
+    val groupedByTag = PathDefinitions.groupByTagClassName(openApiDefinition.pathDefinitions.defs)
+    val clientSources = groupedByTag.flatMap { case (tagClassName, pathDefinitions) =>
+      generateClientSources(tagClassName, pathDefinitions)
     }.toList
     generateServersSource().toList ++ clientSources
   }
@@ -54,10 +54,10 @@ class SttpClientGenerator(
     }
 
   private def generateClientSources(
-      tag: String,
+      tagClassName: String,
       pathDefinitions: List[PathDefinition]
   ): List[GeneratedFileSource] = {
-    val clientName = CaseUtils.toCamelCase(tag, true, '_') + "Client"
+    val clientName = tagClassName + "Client"
     val clientTypeName = Type.Name(clientName)
     val takenMethodNames = mutable.Set.empty[String]
     val methodDefs = pathDefinitions.map { pathDef =>
@@ -83,6 +83,9 @@ class SttpClientGenerator(
   private def generateImports(): List[Import] = {
     if (config.models == "tupson") {
       List(
+        // inline bodies are named tuples, whose fields can be dates or UUIDs
+        q"import java.time.*",
+        q"import java.util.UUID",
         q"import sttp.client4.*",
         q"import ba.sake.tupson.{given, *}",
         q"import ba.sake.sttp.tupson.*",
@@ -142,11 +145,9 @@ class SttpClientGenerator(
     // request body param
     val bodyParamOpt: Option[(String, Type)] = pathDef.reqBody.flatMap { body =>
       try {
-        val tpe = SchemaUtils.resolveType(
+        val tpe = BodyTypes.resolve(
+          config,
           body.schema,
-          None,
-          None,
-          allowNullable = true,
           s"${pathDef.method} '${pathDef.path}' req body",
           fallbackAnyType = t"String"
         )
@@ -209,11 +210,9 @@ class SttpClientGenerator(
     pathDef.resBody match {
       case Some(body) =>
         try {
-          SchemaUtils.resolveType(
+          BodyTypes.resolve(
+            config,
             body.schema,
-            None,
-            None,
-            allowNullable = true,
             s"${pathDef.method} '${pathDef.path}' res body",
             fallbackAnyType = t"String"
           )

@@ -28,7 +28,7 @@ object SchemaUtils {
     case _: SchemaDefinition.Uuid        => t"UUID"
     case _: SchemaDefinition.Date        => t"LocalDate"
     case _: SchemaDefinition.DateTime    => t"Instant"
-    case SchemaDefinition.Opt(tpe) =>
+    case SchemaDefinition.Opt(tpe)       =>
       val coreTpe =
         resolveType(tpe, propertyName, parentTypeName, allowNullable = allowNullable, context, fallbackAnyType)
       if (allowNullable) t"Option[${coreTpe}]"
@@ -49,7 +49,7 @@ object SchemaUtils {
     case _: SchemaDefinition.Const         => fallbackAnyType
     case SchemaDefinition.Ref(name)        => ScalaIdents.typeName(name.capitalize)
     case SchemaDefinition.Named(name, _)   => ScalaIdents.typeName(name.capitalize)
-    case SchemaDefinition.Obj(_) =>
+    case SchemaDefinition.Obj(_)           =>
       throw new UnsupportedSchemaException(s"Cannot make up an ad hoc type for 'object' [${context}]")
     case SchemaDefinition.MapObj(valueSchemaOpt) =>
       valueSchemaOpt match {
@@ -81,20 +81,26 @@ object SchemaUtils {
       }
       .getOrElse(t"String")
 
+  @scala.annotation.tailrec
+  def unwrapOpt(schema: SchemaDefinition): SchemaDefinition = schema match {
+    case SchemaDefinition.Opt(inner) => unwrapOpt(inner)
+    case other                       => other
+  }
+
   def generateEnumName(parentType: String, propName: String): String = {
     val camelizedParentType = CaseUtils.toCamelCase(parentType, true, '_')
     val camelizedPropName = CaseUtils.toCamelCase(propName, true, '_')
     s"${camelizedParentType}${camelizedPropName}"
   }
 
-  /** Finds enum values inside a schema, unwrapping Opt/Arr wrappers. Mirrors resolveType's recursion so that every
-    * enum type reference has a corresponding ad-hoc enum definition.
+  /** Finds enum values inside a schema, unwrapping Opt/Arr wrappers. Mirrors resolveType's recursion so that every enum
+    * type reference has a corresponding ad-hoc enum definition.
     */
   def enumValuesOf(schema: SchemaDefinition): Option[List[String]] = schema match {
-    case SchemaDefinition.Enum(values, _)            => Some(values)
-    case SchemaDefinition.Opt(inner)                 => enumValuesOf(inner)
-    case SchemaDefinition.Arr(inner, _, _, _)        => enumValuesOf(inner)
-    case _                                           => None
+    case SchemaDefinition.Enum(values, _)     => Some(values)
+    case SchemaDefinition.Opt(inner)          => enumValuesOf(inner)
+    case SchemaDefinition.Arr(inner, _, _, _) => enumValuesOf(inner)
+    case _                                    => None
   }
 
 }

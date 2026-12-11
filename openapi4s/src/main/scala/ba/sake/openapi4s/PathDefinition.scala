@@ -34,3 +34,12 @@ case class HeaderParam(name: String, schema: SchemaDefinition, required: Boolean
 case class ReqBodyDefinition(schema: SchemaDefinition, required: Boolean)
 
 case class ResBodyDefinition(schema: SchemaDefinition)
+
+object PathDefinitions {
+
+  /** Groups operations by the class name their tag becomes, so tags differing only in case (e.g. `deals` and `Deals`)
+    * end up in one generated class instead of two classes with the same file name. Keys are the camel-cased tags.
+    */
+  def groupByTagClassName(defs: List[PathDefinition]): Map[String, List[PathDefinition]] =
+    defs.groupBy(d => org.apache.commons.text.CaseUtils.toCamelCase(d.getTag, true, '_'))
+}

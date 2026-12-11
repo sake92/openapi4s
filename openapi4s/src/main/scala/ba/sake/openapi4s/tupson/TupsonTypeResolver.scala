@@ -19,7 +19,12 @@ object TupsonTypeResolver extends LazyLogging {
   ): Type = schemaDef match {
     case SchemaDefinition.Opt(tpe) =>
       val core = resolveType(tpe, propertyName, parentTypeName, allowNullable = allowNullable, context, fallbackAnyType)
-      if (allowNullable) t"Option[$core]" else core
+      // a union of nullable members is already an Option, and nested Options mean nothing in JSON
+      val alreadyOptional = core match {
+        case Type.Apply.After_4_6_0(Type.Name("Option"), _) => true
+        case _                                              => false
+      }
+      if (allowNullable && !alreadyOptional) t"Option[$core]" else core
     case arr: SchemaDefinition.Arr =>
       val core =
         resolveType(arr.schema, propertyName, parentTypeName, allowNullable = allowNullable, context, fallbackAnyType)
@@ -79,25 +84,42 @@ object TupsonTypeResolver extends LazyLogging {
     lits.reduceLeft[Type] { (acc, lit) => t"$acc | $lit" }
 
   private def unionType(schemas: List[SchemaDefinition], context: String, fallbackAnyType: Type): Type =
-    schemas match {
-      case Nil      => fallbackAnyType
-      case h :: Nil => resolveType(h, None, None, allowNullable = true, context, fallbackAnyType)
-      case multiple =>
-        val resolved = multiple.flatMap { s =>
-          try Some(resolveType(s, None, None, allowNullable = true, context, fallbackAnyType))
-          catch {
-            case e: UnsupportedSchemaException =>
-              logger.warn(
-                s"Unsupported union member [${context}]: ${e.getMessage}. Falling back to ${fallbackAnyType.syntax}"
-              )
-              None
+    // Option[A] | Option[B] can't be told apart at runtime, so nullability goes outside: Option[A | B]
+    if (schemas.size > 1 && schemas.exists(_.isInstanceOf[SchemaDefinition.Opt])) {
+      val core = unionType(schemas.map(SchemaUtils.unwrapOpt), context, fallbackAnyType)
+      if (core.structure == fallbackAnyType.structure) core else t"Option[$core]"
+    } else
+      schemas match {
+        case Nil      => fallbackAnyType
+        case h :: Nil => resolveType(h, None, None, allowNullable = true, context, fallbackAnyType)
+        case multiple =>
+          val resolved = multiple.flatMap { s =>
+            try Some(resolveType(s, None, None, allowNullable = true, context, fallbackAnyType))
+            catch {
+              case e: UnsupportedSchemaException =>
+                logger.warn(
+                  s"Unsupported union member [${context}]: ${e.getMessage}. Falling back to ${fallbackAnyType.syntax}"
+                )
+                None
+            }
           }
-        }
-        resolved match {
-          case Nil      => fallbackAnyType
-          case h :: Nil => h
-          case many     =>
-            many.reduceLeft[Type] { (acc, tpe) => t"$acc | $tpe" }
-        }
-    }
+          // generics and (named) tuples are erased, so tupson cannot tell e.g. Seq[A] | Seq[B] apart at runtime
+          val erasedHeads = resolved.collect {
+            case Type.Tuple(_)                           => "Tuple"
+            case Type.Apply.After_4_6_0(Type.Name(n), _) => n
+          }
+          val clashingHeads = erasedHeads.diff(erasedHeads.distinct).distinct
+          resolved match {
+            case Nil                         => fallbackAnyType
+            case h :: Nil                    => h
+            case _ if clashingHeads.nonEmpty =>
+              logger.warn(
+                s"Union members erase to the same runtime type (${clashingHeads.mkString(", ")}) " +
+                  s"and cannot be told apart [${context}]. Falling back to ${fallbackAnyType.syntax}"
+              )
+              fallbackAnyType
+            case many =>
+              many.reduceLeft[Type] { (acc, tpe) => t"$acc | $tpe" }
+          }
+      }
 }

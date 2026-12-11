@@ -20,24 +20,24 @@ class SharafGenerator(
     with LazyLogging {
 
   override def generate(): Seq[GeneratedFileSource] = {
-    val groupedByTag = openApiDefinition.pathDefinitions.defs.groupBy(_.getTag)
-    groupedByTag.flatMap { case (tag, pathDefinitions) =>
-      generateControllerSources(tag, pathDefinitions)
+    val groupedByTag = PathDefinitions.groupByTagClassName(openApiDefinition.pathDefinitions.defs)
+    groupedByTag.flatMap { case (tagClassName, pathDefinitions) =>
+      generateControllerSources(tagClassName, pathDefinitions)
     }
   }.toList
 
   private def generateControllerSources(
-      tag: String,
+      tagClassName: String,
       pathDefinitions: List[PathDefinition]
   ): List[GeneratedFileSource] = {
-    val controllerName = CaseUtils.toCamelCase(tag, true, '_') + "Controller"
+    val controllerName = tagClassName + "Controller"
     val controllerTypeName = Type.Name(controllerName)
     val pathParamEnums = scala.collection.mutable.LinkedHashMap.empty[String, (List[String], Type.Name)]
     def adhocPathParamEnum(values: List[String], paramName: String): Type.Name = {
       val baseName = SchemaUtils.generateEnumName("PP", paramName)
       pathParamEnums.get(baseName) match {
         case Some((existingValues, tpe)) if existingValues == values => tpe
-        case Some(_) =>
+        case Some(_)                                                 =>
           val tpe = Type.Name(baseName + pathParamEnums.size)
           pathParamEnums.put(tpe.value, (values, tpe))
           tpe
@@ -49,12 +49,13 @@ class SharafGenerator(
     }
     val casesnel = pathDefinitions.map { pathDef =>
       val pathSegmentPatterns = pathDef.pathSegments.map {
-        case PathSegment.Literal(value) => Lit.String(value)
+        case PathSegment.Literal(value)      => Lit.String(value)
         case PathSegment.Param(name, schema) =>
           extractEnumValues(schema) match {
             case Some(values) =>
-              val enumType = adhocPathParamEnum(values, name)
-              p"param[${enumType}](${Pat.Var(ScalaIdents.termName(name))})"
+              // ad hoc enums live in the controller's companion, so controllers don't clash on their names
+              val enumType = Type.Select(Term.Name(controllerName), adhocPathParamEnum(values, name))
+              p"param[${enumType}](${Pat.Var(ScalaIdents.patVarName(name))})"
             case None =>
               try {
                 val tpe =
@@ -66,13 +67,13 @@ class SharafGenerator(
                     s"${pathDef.method} '${pathDef.path}' path param",
                     fallbackAnyType = t"String"
                   )
-                val paramName = Pat.Var(ScalaIdents.termName(name))
+                val paramName = Pat.Var(ScalaIdents.patVarName(name))
                 if (tpe.structure == t"String".structure) paramName
                 else p"param[${tpe}]($paramName)"
               } catch {
                 case e: UnsupportedSchemaException =>
                   logger.warn(e.toString)
-                  Pat.Var(ScalaIdents.termName(name))
+                  Pat.Var(ScalaIdents.patVarName(name))
               }
           }
       }
@@ -126,15 +127,12 @@ class SharafGenerator(
 
       val reqBodyStmts = pathDef.reqBody.flatMap { body =>
         try {
-          val tpe =
-            SchemaUtils.resolveType(
-              body.schema,
-              None,
-              None,
-              allowNullable = true,
-              s"${pathDef.method} '${pathDef.path}' req body",
-              fallbackAnyType = t"Json"
-            )
+          val tpe = BodyTypes.resolve(
+            config,
+            body.schema,
+            s"${pathDef.method} '${pathDef.path}' req body",
+            fallbackAnyType = t"Json"
+          )
           // val finalTpe = if (body.required) tpe else t"Option[$tpe]"
           Some(q"val reqBody = Request.current.bodyJsonValidated[${tpe}]")
         } catch {
@@ -146,11 +144,9 @@ class SharafGenerator(
       val resBodyExpr = pathDef.resBody
         .flatMap { body =>
           try {
-            val tpe = SchemaUtils.resolveType(
+            val tpe = BodyTypes.resolve(
+              config,
               body.schema,
-              None,
-              None,
-              allowNullable = true,
               s"${pathDef.method} '${pathDef.path}' res body",
               fallbackAnyType = t"Json"
             )
@@ -177,6 +173,8 @@ class SharafGenerator(
       )
       q"enum ${tpe} derives FromPathParam { ${enumCaseDefs} }"
     }.toList
+    val companionStmts =
+      Option.when(adhocEnumStmts.nonEmpty)(q"object ${Term.Name(controllerName)} { ..${adhocEnumStmts} }").toList
     val pkg = generatePkgSelect(s"${config.basePackage}.controllers")
     val imports = List[Import](
       q"import java.time.*",
@@ -193,7 +191,7 @@ class SharafGenerator(
         // generated with OpenApi4s
         package ${pkg} {
             ..${imports}
-            ..${adhocEnumStmts}
+            ..${companionStmts}
 
             class ${controllerTypeName} {
                 def routes = Routes{ ..case ${casesnel} }
