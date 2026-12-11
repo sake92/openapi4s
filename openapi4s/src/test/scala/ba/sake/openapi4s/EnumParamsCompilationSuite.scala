@@ -28,8 +28,8 @@ class EnumParamsCompilationSuite extends munit.FunSuite {
       scalaVersion = "3.9.0",
       dependencies = Seq(
         "com.softwaremill.sttp.client4::core:4.1.0",
-        "ba.sake::tupson:0.35.1-SNAPSHOT",
-        "ba.sake::tupson-sttp:0.35.1-SNAPSHOT",
+        "ba.sake::tupson:0.36.0",
+        "ba.sake::tupson-sttp:0.36.0",
         "ba.sake::validson:0.20.0"
       ),
       mainClass = "EnumParamsCheck"
@@ -55,7 +55,7 @@ class EnumParamsCompilationSuite extends munit.FunSuite {
       baseFolder.resolve("enumparams"),
       scalaVersion = "3.9.0",
       dependencies =
-        Seq("ba.sake::sharaf-potateh:0.25.0", "ba.sake::tupson:0.35.1-SNAPSHOT", "ba.sake::validson:0.20.0")
+        Seq("ba.sake::sharaf-potateh:0.25.0", "ba.sake::tupson:0.36.0", "ba.sake::validson:0.20.0")
     )
   }
 

@@ -21,11 +21,11 @@ Generated-code compilation is tested on Scala 3.9.0.
 
 | Generated code | Dependencies |
 |---|---|
-| Tupson models | `ba.sake::tupson:0.34.0`, `ba.sake::validson:0.20.0` |
+| Tupson models | `ba.sake::tupson:0.36.0`, `ba.sake::validson:0.20.0` |
 | Circe models | `io.circe::circe-core:0.14.17`, `io.circe::circe-generic:0.14.17` |
 | Sharaf controllers | `ba.sake::sharaf-potateh:0.25.0` |
 | http4s routes | `org.http4s::http4s-dsl:0.23.38`, `org.http4s::http4s-circe:0.23.38`, plus a server such as `http4s-ember-server` |
 | Iron validation | `io.github.iltotore::iron:3.4.1`, `iron-circe:3.4.1` |
-| sttp clients | `com.softwaremill.sttp.client4::core:4.1.0`, plus `com.softwaremill.sttp.client4::circe:4.1.0` (Circe) or `ba.sake::tupson-sttp:0.34.0` (Tupson) |
+| sttp clients | `com.softwaremill.sttp.client4::core:4.1.0`, plus `com.softwaremill.sttp.client4::circe:4.1.0` (Circe) or `ba.sake::tupson-sttp:0.36.0` (Tupson) |
 
 The [sbt](https://github.com/sake92/sbt-openapi4s), [Mill](https://github.com/sake92/mill-openapi4s) and [Deder](https://github.com/sake92/deder-plugins/tree/main/deder-openapi4s) plugins have equivalent build settings.

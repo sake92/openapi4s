@@ -27,7 +27,7 @@ class JsonSchemaNamingCompilationSuite extends munit.FunSuite {
       assert(!files.exists(_.startsWith("Artifact__")), files)
       assert(Files.readString(models.resolve("ExportGraph.scala")).contains("files: Seq[FileNode]"))
       val dependencies = if (backend == "tupson") {
-        Seq("ba.sake::tupson:0.35.1-SNAPSHOT", "ba.sake::validson:0.20.0")
+        Seq("ba.sake::tupson:0.36.0", "ba.sake::validson:0.20.0")
       } else {
         Seq("io.circe::circe-core:0.14.17", "io.circe::circe-generic:0.14.17", "ba.sake::validson:0.20.0")
       }

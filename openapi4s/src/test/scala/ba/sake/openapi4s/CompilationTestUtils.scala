@@ -34,9 +34,7 @@ object CompilationTestUtils {
     assert(scalaFiles.nonEmpty, s"No generated Scala files found under: $base")
 
     val scalaCliBin = sys.env.getOrElse("SCALA_CLI_BIN", "scala-cli")
-    // TODO drop once tupson 0.35.1 (named tuple Option fields) is released
-    val repos = List("--repository", "https://central.sonatype.com/repository/maven-snapshots")
-    val args = List(command, "--server=false", s"--scala=$scalaVersion") ++ repos ++ extraArgs ++
+    val args = List(command, "--server=false", s"--scala=$scalaVersion") ++ extraArgs ++
       dependencies.flatMap(d => List("--dependency", d)) ++
       scalaFiles.map(f => base.resolve(f).toString)
 

@@ -219,7 +219,7 @@ A response body that doesn't match the schema is a `DeserializationException`. A
 
 ## Going further
 
-- **Tupson instead of Circe:** use `--models tupson` with the dependencies `ba.sake::tupson:0.34.0`, `ba.sake::tupson-sttp:0.34.0` and `ba.sake::validson:0.20.0`.
+- **Tupson instead of Circe:** use `--models tupson` with the dependencies `ba.sake::tupson:0.36.0`, `ba.sake::tupson-sttp:0.36.0` and `ba.sake::validson:0.20.0`.
 - **Large APIs:** generate a client for only the tags you use. See [generate part of an API](/howtos/filter-by-tags.html).
 - Some features are not generated yet, such as auth schemes and multipart bodies. See the [limitations](/reference/limitations.html).
 
