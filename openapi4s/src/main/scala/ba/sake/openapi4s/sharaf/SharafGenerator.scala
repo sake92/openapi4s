@@ -53,8 +53,8 @@ class SharafGenerator(
         case PathSegment.Param(name, schema) =>
           extractEnumValues(schema) match {
             case Some(values) =>
-              // ad hoc enums live in the controller's companion, so controllers don't clash on their names
-              val enumType = Type.Select(Term.Name(controllerName), adhocPathParamEnum(values, name))
+              // ad hoc enums live in the controller's companion (imported below), so controllers don't clash
+              val enumType = adhocPathParamEnum(values, name)
               p"param[${enumType}](${Pat.Var(ScalaIdents.patVarName(name))})"
             case None =>
               try {
@@ -183,7 +183,8 @@ class SharafGenerator(
       q"import ba.sake.querson.QueryStringRW",
       q"import ba.sake.validson.Validator",
       q"import ba.sake.sharaf.*, routing.*"
-    ) ++ frameworkModelImports ++ List(GenerationImports.modelWildcardImport(config.basePackage))
+    ) ++ frameworkModelImports ++ List(GenerationImports.modelWildcardImport(config.basePackage)) ++
+      Option.when(companionStmts.nonEmpty)(q"import ${Term.Name(controllerName)}.*").toList
     List(
       GeneratedFileSource(
         Paths.get(s"controllers/${controllerName}.scala"),
