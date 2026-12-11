@@ -78,8 +78,12 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td><code>Seq[T]</code>, or <code>Set[T]</code> with <code>uniqueItems: true</code></td>
        </tr>
        <tr>
-        <td><code>object</code> with <code>additionalProperties</code></td>
+        <td><code>object</code> with only <code>additionalProperties</code></td>
         <td><code>Map[String, T]</code></td>
+       </tr>
+       <tr>
+        <td><code>object</code> with <code>properties</code> and <code>additionalProperties</code></td>
+        <td><code>case class</code> with an extra <code>@other additionalProperties: Map[String, Json]</code> field (Tupson only)</td>
        </tr>
        <tr>
         <td><code>string</code></td>
