@@ -55,7 +55,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td>property not in <code>required</code></td>
-        <td><code>Option[T]</code></td>
+        <td>Tupson: <code>Patch[T] = Patch.Keep</code>, left out of the JSON when unset; Circe: <code>Option[T]</code></td>
+       </tr>
+       <tr>
+        <td><code>nullable: true</code> (or <code>type: [T, "null"]</code>) property</td>
+        <td><code>Option[T]</code>; with Tupson, <code>Patch[Option[T]]</code> if also not <code>required</code></td>
        </tr>
        <tr>
         <td><code>string</code> enum</td>
