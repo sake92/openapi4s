@@ -45,21 +45,23 @@ object TupsonTypeResolver extends LazyLogging {
       SchemaUtils.resolveType(other, propertyName, parentTypeName, allowNullable, context, fallbackAnyType)
   }
 
-  private val IdentifierRegex = "[A-Za-z_][A-Za-z0-9_]*".r
+  // _1, _2... are reserved for tuple elements; an empty name or one with a backtick can't be backticked
+  private def isInvalidNamedTupleField(name: String): Boolean =
+    name.isEmpty || name.contains('`') || name.matches("_[0-9]+")
 
   private def namedTupleType(obj: SchemaDefinition.Obj, context: String, fallbackAnyType: Type): Type = {
-    val invalidName = obj.properties.find(p => !IdentifierRegex.matches(p.name))
+    val invalidName = obj.properties.find(p => isInvalidNamedTupleField(p.name))
     if (obj.properties.isEmpty || invalidName.isDefined) {
+      val reason = invalidName.map(p => s"invalid field name '${p.name}'").getOrElse("no fields")
       logger.warn(
-        s"Cannot render anonymous object as named tuple (${invalidName
-            .map(n => s"invalid name '${n.name}'")
-            .getOrElse("no fields")}) [$context]. Falling back to ${fallbackAnyType.syntax}"
+        s"Cannot render anonymous object as named tuple ($reason) [$context]. Falling back to ${fallbackAnyType.syntax}"
       )
       fallbackAnyType
     } else {
       val typedParams = obj.properties.map { p =>
         Type.TypedParam(
-          // TypedParam names are not auto-backticked by the syntax printer, so sanitize explicitly
+          // TypedParam names are not auto-backticked by the syntax printer, so sanitize explicitly;
+          // tupson reads and writes the original key, e.g. `foo-bar`
           Type.Name(ScalaIdents.sanitize(p.name)),
           resolveType(p.schema, Some(p.name), None, allowNullable = true, s"$context.${p.name}", fallbackAnyType),
           Nil
