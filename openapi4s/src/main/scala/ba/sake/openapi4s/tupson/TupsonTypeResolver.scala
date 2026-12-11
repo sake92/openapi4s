@@ -47,16 +47,13 @@ object TupsonTypeResolver extends LazyLogging {
 
   private val IdentifierRegex = "[A-Za-z_][A-Za-z0-9_]*".r
 
-  // named tuples with more fields blow up dotc/tupson derivation (github webhook unions)
-  private val MaxNamedTupleFields = 15
-
   private def namedTupleType(obj: SchemaDefinition.Obj, context: String, fallbackAnyType: Type): Type = {
     val invalidName = obj.properties.find(p => !IdentifierRegex.matches(p.name))
-    if (obj.properties.isEmpty || invalidName.isDefined || obj.properties.size > MaxNamedTupleFields) {
+    if (obj.properties.isEmpty || invalidName.isDefined) {
       logger.warn(
         s"Cannot render anonymous object as named tuple (${invalidName
-            .map(_.name)
-            .getOrElse(s"${obj.properties.size} fields")}) [$context]. Falling back to ${fallbackAnyType.syntax}"
+            .map(n => s"invalid name '${n.name}'")
+            .getOrElse("no fields")}) [$context]. Falling back to ${fallbackAnyType.syntax}"
       )
       fallbackAnyType
     } else {
