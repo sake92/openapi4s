@@ -55,7 +55,7 @@ and this as `schemas/address.json`:
 ## 3. Generate the models
 
 ```shell
-openapi4s --url schemas --basePackage com.example
+openapi4s --url schemas --basePackage com.example --validation validson
 ```
 
 With `--url` set to a folder, OpenAPI4s reads every `.json` file in it, including subfolders. Models use the default backend, [Tupson](https://github.com/sake92/tupson), and are written to `src/main/scala/com/example/models`:
@@ -65,7 +65,7 @@ With `--url` set to a folder, OpenAPI4s reads every `.json` file in it, includin
 package com.example.models
 import ba.sake.tupson.*
 import ba.sake.validson.Validator
-case class Person(name: String, age: Patch[Long] = Patch.Keep, email: Patch[String] = Patch.Keep, address: Address) derives JsonRW
+case class Person(name: String, address: Address, age: Patch[Long] = Patch.Keep, email: Patch[String] = Patch.Keep) derives JsonRW
 object Person { given Validator[Person] = Validator.derived[Person].minLength(_.name, 1) }
 ```
 
@@ -73,8 +73,9 @@ Notice how the schema maps to Scala:
 
 - each schema's `title` becomes the class name;
 - properties that are not `required` become [`Patch`](https://sake92.github.io/tupson/howtos/patch-requests.html) fields: `Patch.Keep` leaves the key out, `Patch.Set(value)` writes it;
+- fields with a default come last, so you only pass the required ones: `Person(name = "Ada", address = ...)`;
 - the `$ref` becomes the `Address` type;
-- `minLength` becomes a [Validson](https://github.com/sake92/validson) rule.
+- with `--validation validson`, `minLength` becomes a [Validson](https://github.com/sake92/validson) rule. Without it, no validators are generated.
 
 ## 4. Use the models
 
@@ -112,8 +113,8 @@ scala-cli run .
 ```
 
 ```
-Person(Ada,Set(36),Keep,Address(Main St 1,London))
-{"name":"Ada","age":37,"address":{"street":"Main St 1","city":"London"}}
+Person(Ada,Address(Main St 1,London),Set(36),Keep)
+{"name":"Ada","address":{"street":"Main St 1","city":"London"},"age":37}
 List(ValidationError($.name,must be >= 1,))
 ```
 

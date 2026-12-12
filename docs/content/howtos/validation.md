@@ -65,14 +65,14 @@ To build a refined value in your own code, use Iron's constructors, for example 
 
 ## Validson with Sharaf
 
-Tupson models come with a derived Validson `Validator`. With `--validation validson`, the generated Sharaf controllers decode request bodies with `bodyJsonValidated` and query parameters with `queryParamsValidated`, so constraint violations are rejected before your code runs. See [generate a Sharaf server](/howtos/sharaf-server.html).
+With `--validation validson`, Tupson models come with a derived Validson `Validator`, and the generated Sharaf controllers decode request bodies with `bodyJsonValidated` and query parameters with `queryParamsValidated`, so constraint violations are rejected before your code runs. See [generate a Sharaf server](/howtos/sharaf-server.html).
 
 You can also validate a value yourself:
 
 ```scala
 import ba.sake.validson.*
 
-NewPet(name = "", tag = None).validate
+NewPet(name = "").validate
 // List(ValidationError($.name,must be >= 1,))
 ```
 

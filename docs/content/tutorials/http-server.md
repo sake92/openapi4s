@@ -164,7 +164,7 @@ import com.example.pets.models.*
   val client = PetsClient(Servers.server1)
 
   println(client.createPet(NewPet(name = "Rex", tag = Some("dog"))).send(backend).body)
-  println(client.listPets(limit = None).send(backend).body)
+  println(client.listPets().send(backend).body)
   println(client.getPet(42).send(backend).body)
 ```
 

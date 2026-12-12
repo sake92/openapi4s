@@ -35,7 +35,7 @@ class PetsController {
 }
 ```
 
-Path parameters are typed (`petId` is a `Long`), query parameters are decoded into a case class, and request bodies are parsed and validated. Replace each `NotImplemented` response with your implementation:
+Path parameters are typed (`petId` is a `Long`), query parameters are decoded into a case class, and request bodies are parsed and validated. A query parameter's schema `default` becomes a default in `QP`, for example `limit: Int = 20`. Without `--validation validson`, the controllers use `queryParams` and `bodyJson` instead. Replace each `NotImplemented` response with your implementation:
 
 ```scala
     case GET -> Path("pets", param[Long](petId)) =>

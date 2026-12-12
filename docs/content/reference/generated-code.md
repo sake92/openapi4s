@@ -13,6 +13,7 @@ Each named schema (an entry in `components.schemas`, a JSON Schema file, or a `$
 |---|---|
 | `object` with `properties` | `case class` |
 | property not in `required` | Tupson: `Patch[T] = Patch.Keep`, left out of the JSON when unset; Circe: `Option[T]` |
+| field order (Tupson) | fields without a default first; required `Option`, `Seq`, `Set` and `Map` fields default to `None` or empty, and a schema `default` is used when present |
 | `nullable: true` (or `type: [T, "null"]`) property | `Option[T]`; with Tupson, `Patch[Option[T]]` if also not `required` |
 | `string` enum | `enum` |
 | `oneOf` of `$ref`s | a sealed type with one case per referenced model; `discriminator` and its `mapping` are used when present |
@@ -29,7 +30,7 @@ Each named schema (an entry in `components.schemas`, a JSON Schema file, or a `$
 | `number` | `Double` (`Float` with format `float`) |
 | `boolean` | `Boolean` |
 
-Codecs are derived next to each model: `derives JsonRW` for Tupson, or a `given Codec` for Circe. Constraints become Validson validators for Tupson models, or Iron refined types with `--validation iron`.
+Codecs are derived next to each model: `derives JsonRW` for Tupson, or a `given Codec` for Circe. Constraints become Validson validators for Tupson models with `--validation validson`, or Iron refined types with `--validation iron`.
 
 ## Operations
 
