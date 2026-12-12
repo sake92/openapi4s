@@ -72,22 +72,23 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p><code>Person</code> references <code>Address</code> with a relative <code>$ref</code>.</p>
      <h2 id="3-generate-the-models">3. Generate the models<a href="#3-generate-the-models" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <pre><code class="language-shell hljs" data-highlighted="yes">openapi4s --url schemas --basePackage com.example
+     <pre><code class="language-shell hljs" data-highlighted="yes">openapi4s --url schemas --basePackage com.example --validation validson
 </code></pre>
      <p>With <code>--url</code> set to a folder, OpenAPI4s reads every <code>.json</code> file in it, including subfolders. Models use the default backend, <a href="https://github.com/sake92/tupson">Tupson</a>, and are written to <code>src/main/scala/com/example/models</code>:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">// src/main/scala/com/example/models/Person.scala</span>
 <span class="hljs-keyword">package</span> com.example.models
 <span class="hljs-keyword">import</span> ba.sake.tupson.*
 <span class="hljs-keyword">import</span> ba.sake.validson.<span class="hljs-type">Validator</span>
-<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Patch</span>[<span class="hljs-type">Long</span>] = <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span>, email: <span class="hljs-type">Patch</span>[<span class="hljs-type">String</span>] = <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span>, address: <span class="hljs-type">Address</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, address: <span class="hljs-type">Address</span>, age: <span class="hljs-type">Patch</span>[<span class="hljs-type">Long</span>] = <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span>, email: <span class="hljs-type">Patch</span>[<span class="hljs-type">String</span>] = <span class="hljs-type">Patch</span>.<span class="hljs-type">Keep</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
 <span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Person</span> </span>{ <span class="hljs-keyword">given</span> <span class="hljs-type">Validator</span>[<span class="hljs-type">Person</span>] = <span class="hljs-type">Validator</span>.derived[<span class="hljs-type">Person</span>].minLength(_.name, <span class="hljs-number">1</span>) }
 </code></pre>
      <p>Notice how the schema maps to Scala:</p>
      <ul>
       <li>each schema's <code>title</code> becomes the class name;</li>
       <li>properties that are not <code>required</code> become <a href="https://sake92.github.io/tupson/howtos/patch-requests.html"><code>Patch</code></a> fields: <code>Patch.Keep</code> leaves the key out, <code>Patch.Set(value)</code> writes it;</li>
+      <li>fields with a default come last, so you only pass the required ones: <code>Person(name = "Ada", address = ...)</code>;</li>
       <li>the <code>$ref</code> becomes the <code>Address</code> type;</li>
-      <li><code>minLength</code> becomes a <a href="https://github.com/sake92/validson">Validson</a> rule.</li>
+      <li>with <code>--validation validson</code>, <code>minLength</code> becomes a <a href="https://github.com/sake92/validson">Validson</a> rule. Without it, no validators are generated.</li>
      </ul>
      <h2 id="4-use-the-models">4. Use the models<a href="#4-use-the-models" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Save this as <code>project.scala</code>:</p>
@@ -114,8 +115,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Run it:</p>
      <pre><code class="language-shell hljs" data-highlighted="yes">scala-cli run .
 </code></pre>
-     <pre><code class="language- hljs language-stylus" data-highlighted="yes"><span class="hljs-function"><span class="hljs-title">Person</span><span class="hljs-params">(Ada,Set(<span class="hljs-number">36</span>)</span></span>,Keep,<span class="hljs-built_in">Address</span>(Main St <span class="hljs-number">1</span>,London))
-{<span class="hljs-string">"name"</span>:<span class="hljs-string">"Ada"</span>,<span class="hljs-string">"age"</span>:<span class="hljs-number">37</span>,<span class="hljs-string">"address"</span>:{<span class="hljs-string">"street"</span>:<span class="hljs-string">"Main St 1"</span>,<span class="hljs-string">"city"</span>:<span class="hljs-string">"London"</span>}}
+     <pre><code class="language- hljs language-stylus" data-highlighted="yes"><span class="hljs-function"><span class="hljs-title">Person</span><span class="hljs-params">(Ada,Address(Main St <span class="hljs-number">1</span>,London)</span></span>,<span class="hljs-built_in">Set</span>(<span class="hljs-number">36</span>),Keep)
+{<span class="hljs-string">"name"</span>:<span class="hljs-string">"Ada"</span>,<span class="hljs-string">"address"</span>:{<span class="hljs-string">"street"</span>:<span class="hljs-string">"Main St 1"</span>,<span class="hljs-string">"city"</span>:<span class="hljs-string">"London"</span>},<span class="hljs-string">"age"</span>:<span class="hljs-number">37</span>}
 <span class="hljs-function"><span class="hljs-title">List</span><span class="hljs-params">(ValidationError($.name,must be &gt;= <span class="hljs-number">1</span>,)</span></span>)
 </code></pre>
      <h2 id="5-change-a-schema">5. Change a schema<a href="#5-change-a-schema" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>

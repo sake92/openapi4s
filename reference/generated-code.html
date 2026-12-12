@@ -58,6 +58,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Tupson: <code>Patch[T] = Patch.Keep</code>, left out of the JSON when unset; Circe: <code>Option[T]</code></td>
        </tr>
        <tr>
+        <td>field order (Tupson)</td>
+        <td>fields without a default first; required <code>Option</code>, <code>Seq</code>, <code>Set</code> and <code>Map</code> fields default to <code>None</code> or empty, and a schema <code>default</code> is used when present</td>
+       </tr>
+       <tr>
         <td><code>nullable: true</code> (or <code>type: [T, "null"]</code>) property</td>
         <td><code>Option[T]</code>; with Tupson, <code>Patch[Option[T]]</code> if also not <code>required</code></td>
        </tr>
@@ -119,7 +123,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
       </tbody>
      </table>
-     <p>Codecs are derived next to each model: <code>derives JsonRW</code> for Tupson, or a <code>given Codec</code> for Circe. Constraints become Validson validators for Tupson models, or Iron refined types with <code>--validation iron</code>.</p>
+     <p>Codecs are derived next to each model: <code>derives JsonRW</code> for Tupson, or a <code>given Codec</code> for Circe. Constraints become Validson validators for Tupson models with <code>--validation validson</code>, or Iron refined types with <code>--validation iron</code>.</p>
      <h2 id="operations">Operations<a href="#operations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Operations are grouped by their <strong>first tag</strong>. Untagged operations go to a <code>Default</code> group. Each group becomes one class:</p>
      <table>

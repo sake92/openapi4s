@@ -93,11 +93,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>To build a refined value in your own code, use Iron's constructors, for example <code>Name("Rex")</code> for a literal or <code>Name.either(input)</code> for a runtime value.</p>
      <h2 id="validson-with-sharaf">Validson with Sharaf<a href="#validson-with-sharaf" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Tupson models come with a derived Validson <code>Validator</code>. With <code>--validation validson</code>, the generated Sharaf controllers decode request bodies with <code>bodyJsonValidated</code> and query parameters with <code>queryParamsValidated</code>, so constraint violations are rejected before your code runs. See <a href="https://sake92.github.io/openapi4s/howtos/sharaf-server.html">generate a Sharaf server</a>.</p>
+     <p>With <code>--validation validson</code>, Tupson models come with a derived Validson <code>Validator</code>, and the generated Sharaf controllers decode request bodies with <code>bodyJsonValidated</code> and query parameters with <code>queryParamsValidated</code>, so constraint violations are rejected before your code runs. See <a href="https://sake92.github.io/openapi4s/howtos/sharaf-server.html">generate a Sharaf server</a>.</p>
      <p>You can also validate a value yourself:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.validson.*
 
-<span class="hljs-type">NewPet</span>(name = <span class="hljs-string">""</span>, tag = <span class="hljs-type">None</span>).validate
+<span class="hljs-type">NewPet</span>(name = <span class="hljs-string">""</span>).validate
 <span class="hljs-comment">// List(ValidationError($.name,must be &gt;= 1,))</span>
 </code></pre>
      <h2 id="not-validated-yet">Not validated yet<a href="#not-validated-yet" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
