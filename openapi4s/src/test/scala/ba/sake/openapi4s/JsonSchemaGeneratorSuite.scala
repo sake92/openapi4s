@@ -73,6 +73,28 @@ class JsonSchemaGeneratorSuite extends munit.FunSuite {
     assert(generated.contains("weight: Option[Long] = Some(1L)"), generated)
   }
 
+  test("required collections and nullables default to empty, after the fields without a default") {
+    val folder = Files.createTempDirectory("json-schema-empty-defaults")
+    Files.writeString(
+      folder.resolve("node.json"),
+      """{"title":"Node","type":"object","required":["tags","labels","note","id","ids"],
+        |"properties":{"tags":{"type":"array","items":{"type":"string"}},
+        |"labels":{"type":"object","additionalProperties":{"type":"string"}},
+        |"note":{"type":["string","null"]},"extra":{"type":"string"},"id":{"type":"string"},
+        |"ids":{"type":"array","uniqueItems":true,"items":{"type":"string"}}},
+        |"additionalProperties":true}""".stripMargin
+    )
+    val generated = generate(folder)
+    assert(
+      generated.contains(
+        "case class Node(id: String, tags: Seq[String] = Seq.empty, labels: Map[String, String] = Map.empty, " +
+          "note: Option[String] = None, extra: Patch[String] = Patch.Keep, ids: Set[String] = Set.empty, " +
+          "@other additionalProperties: Map[String, Json] = Map.empty)"
+      ),
+      generated
+    )
+  }
+
   test("a key that may be left out defaults to Patch.Keep, even with a schema default") {
     val generated = generate(schemas())
     assert(generated.contains("priority: Patch[Long] = Patch.Keep"), generated)

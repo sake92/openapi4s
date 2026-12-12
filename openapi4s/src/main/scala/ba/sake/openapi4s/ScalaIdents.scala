@@ -96,5 +96,19 @@ object ScalaIdents extends LazyLogging {
     termName(plain)
   }
 
+  /** A camelCase identifier for a method parameter, whose name is not on the wire, e.g. `X-Request-Id` becomes
+    * `xRequestId` and `page[size]` becomes `pageSize`. A valid identifier stays as it is.
+    */
+  def paramName(raw: String): Term.Name =
+    if (isValid(raw)) termName(raw)
+    else {
+      val words = raw.split("[^a-zA-Z0-9]+").toList.filter(_.nonEmpty)
+      val camel = words match {
+        case Nil          => ""
+        case head :: tail => head.head.toLower + head.tail + tail.map(_.capitalize).mkString
+      }
+      if (camel.isEmpty || camel.head.isDigit) patVarName(raw) else termName(camel)
+    }
+
   def typeName(raw: String): Type.Name = Type.Name(raw)
 }

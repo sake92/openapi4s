@@ -12,7 +12,8 @@ class TupsonGeneratorSuite extends munit.FunSuite {
       baseFolder = baseFolder,
       basePackage = "pkg",
       models = "tupson",
-      framework = "none"
+      framework = "none",
+      validation = "validson"
     )
     OpenApiWriter(config).write()
 
@@ -63,6 +64,11 @@ class TupsonGeneratorSuite extends munit.FunSuite {
     val validatedFile = readGeneratedFile(baseFolder, "models/WithValidation.scala")
     assert(validatedFile.contains("import ba.sake.validson.Validator"), validatedFile)
     assert(validatedFile.contains("given Validator[WithValidation]"), validatedFile)
+    // without `--validation validson` the models don't need validson
+    val unvalidatedFolder = Files.createTempDirectory("openapi4s-tupson-no-validation")
+    OpenApiWriter(config.copy(baseFolder = unvalidatedFolder, validation = "none")).write()
+    val unvalidatedFile = readGeneratedFile(unvalidatedFolder, "models/WithValidation.scala")
+    assert(!unvalidatedFile.contains("Validator"), unvalidatedFile)
     val formatsFile = readGeneratedFile(baseFolder, "models/WithFormats.scala")
     Seq("java.util.UUID", "java.time.LocalDate", "java.time.Instant").foreach { imported =>
       assert(formatsFile.contains(s"import $imported"), formatsFile)

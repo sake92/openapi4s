@@ -1,5 +1,9 @@
 amends "https://sake92.github.io/deder/config/v0.21.1/DederProject.pkl"
 
+repositories {
+  new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }
+}
+
 local const publishRepo = if (read?("env:DEDER_PUBLISH_SNAPSHOT") == "true")
   new SonatypeSnapshotRepo { id = "sonatype" }
 else
@@ -38,7 +42,7 @@ local const generatorModules = new CreateScalaModules {
   layout = "sbt"
   template = (baseModule) {
     deps {
-      "ba.sake::regenesca:0.10.1"
+      "ba.sake::regenesca:0.10.2-SNAPSHOT"
       "io.swagger.parser.v3:swagger-parser:2.1.48"
       "org.apache.commons:commons-text:1.15.0"
       "com.typesafe.scala-logging::scala-logging:3.9.6"

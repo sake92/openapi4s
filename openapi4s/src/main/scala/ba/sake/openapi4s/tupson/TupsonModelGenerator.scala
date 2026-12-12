@@ -73,23 +73,27 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
     val generatedModelSources = normalized match {
       case obj: SchemaDefinition.Obj =>
         val params = obj.properties.flatMap { property =>
-          val default = TupsonModelDefaults.propertyDefault(property)
-          try {
-            val propertyTpe = TupsonTypeResolver.propertyType(
-              property,
-              Some(namedSchemaName),
-              context = s"${namedSchemaName}.${property.name}",
-              fallbackAnyType = t"Json"
-            )
-            val parameter = default match {
+          val propertyTpeOpt =
+            try {
+              Some(
+                TupsonTypeResolver.propertyType(
+                  property,
+                  Some(namedSchemaName),
+                  context = s"${namedSchemaName}.${property.name}",
+                  fallbackAnyType = t"Json"
+                )
+              )
+            } catch {
+              case e: UnsupportedSchemaException =>
+                logger.warn(e.toString)
+                None
+            }
+          propertyTpeOpt.map { propertyTpe =>
+            // an invalid schema default fails generation instead of dropping the field
+            TupsonModelDefaults.propertyDefault(property, propertyTpe) match {
               case Some(default) => param"${ScalaIdents.termName(property.name)}: ${propertyTpe} = ${default}"
               case None          => param"${ScalaIdents.termName(property.name)}: ${propertyTpe}"
             }
-            Some(parameter)
-          } catch {
-            case e: UnsupportedSchemaException =>
-              logger.warn(e.toString)
-              None
           }
         }
 
@@ -100,12 +104,17 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
             .iterate("additionalProperties")("_" + _)
             .find(name => !takenNames(name))
             .get
-          param"@other ${Term.Name(otherName)}: Map[String, Json]"
+          param"@other ${Term.Name(otherName)}: Map[String, Json] = Map.empty"
         }
-        val allParams = params ++ otherParam
+        // fields without a default first, so a model can be built positionally from just the values it needs
+        val (withDefault, withoutDefault) = (params ++ otherParam).partition(_.default.isDefined)
+        val allParams = withoutDefault ++ withDefault
 
-        // validation
-        val validatorStmts = ValidsonUtils.generateStms(typeName, obj.properties.map(p => (p.name, p.schema)))
+        // validation, only with `--validation validson` so the models don't need validson otherwise
+        val validatorStmts =
+          if (config.validation == "validson")
+            ValidsonUtils.generateStms(typeName, obj.properties.map(p => (p.name, p.schema)))
+          else List.empty
         val classDefinition = superType match {
           case Some(st) =>
             val extendsInit = init"${st}()"

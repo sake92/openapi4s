@@ -9,7 +9,7 @@ import scala.meta.dialects.Scala34
 import org.apache.commons.text.CaseUtils
 import ba.sake.regenesca._
 import ba.sake.openapi4s.exceptions.UnsupportedSchemaException
-import ba.sake.openapi4s.tupson.TupsonModelGenerator
+import ba.sake.openapi4s.tupson.{TupsonModelDefaults, TupsonModelGenerator}
 import ba.sake.openapi4s.validson.ValidsonUtils
 
 class SharafGenerator(
@@ -18,6 +18,9 @@ class SharafGenerator(
     frameworkModelImports: List[Import]
 ) extends OpenApiGenerator
     with LazyLogging {
+
+  // with `--validation validson`, request bodies and query params are validated before the route code runs
+  private val validated = config.validation == "validson"
 
   override def generate(): Seq[GeneratedFileSource] = {
     val groupedByTag = PathDefinitions.groupByTagClassName(openApiDefinition.pathDefinitions.defs)
@@ -105,8 +108,16 @@ class SharafGenerator(
                 s"${pathDef.method} '${pathDef.path}' query param",
                 fallbackAnyType = t"String"
               )
-              val finalTpe = if (qp.required) tpe else t"Option[$tpe]"
-              Some((param"${qpName}: ${finalTpe}", adhocEnumOpt))
+              // querson fills a missing key from the constructor default, else None / an empty collection
+              val qpParam =
+                if (qp.required) param"${qpName}: ${tpe}"
+                else
+                  queryParamDefault(qp.schema, tpe) match {
+                    case Some(default)             => param"${qpName}: ${tpe} = ${default}"
+                    case None if isCollection(tpe) => param"${qpName}: ${tpe}"
+                    case None                      => param"${qpName}: Option[$tpe]"
+                  }
+              Some((qpParam, adhocEnumOpt))
             } catch {
               case e: UnsupportedSchemaException =>
                 logger.warn(e.toString)
@@ -116,11 +127,14 @@ class SharafGenerator(
           // validation
           // TODO figure out how to validate Option-al nicely
           val validatedQPs = pathDef.queryParams.filter(_.required).map(qp => (qp.name, qp.schema))
-          val validatorStmts = ValidsonUtils.generateStms(t"QP", validatedQPs)
+          val validatorStmts = if (validated) ValidsonUtils.generateStms(t"QP", validatedQPs) else List.empty
           adhocEnums.flatten ++
             List(q"case class QP(..${qpParams}) derives QueryStringRW") ++
             Option.when(validatorStmts.nonEmpty)(q""" object QP { ..${validatorStmts} } """).toList ++
-            List(q"val qp = Request.current.queryParamsValidated[QP]")
+            List(
+              if (validated) q"val qp = Request.current.queryParamsValidated[QP]"
+              else q"val qp = Request.current.queryParams[QP]"
+            )
         }
         .toList
         .flatten
@@ -134,7 +148,10 @@ class SharafGenerator(
             fallbackAnyType = t"Json"
           )
           // val finalTpe = if (body.required) tpe else t"Option[$tpe]"
-          Some(q"val reqBody = Request.current.bodyJsonValidated[${tpe}]")
+          Some(
+            if (validated) q"val reqBody = Request.current.bodyJsonValidated[${tpe}]"
+            else q"val reqBody = Request.current.bodyJson[${tpe}]"
+          )
         } catch {
           case e: UnsupportedSchemaException =>
             logger.warn(e.toString)
@@ -180,8 +197,8 @@ class SharafGenerator(
       q"import java.time.*",
       q"import java.util.UUID",
       q"import sttp.model.StatusCode",
-      q"import ba.sake.querson.QueryStringRW",
-      q"import ba.sake.validson.Validator",
+      q"import ba.sake.querson.QueryStringRW"
+    ) ++ Option.when(validated)(q"import ba.sake.validson.Validator").toList ++ List(
       q"import ba.sake.sharaf.*, routing.*"
     ) ++ frameworkModelImports ++ List(GenerationImports.modelWildcardImport(config.basePackage)) ++
       Option.when(companionStmts.nonEmpty)(q"import ${Term.Name(controllerName)}.*").toList
@@ -201,6 +218,21 @@ class SharafGenerator(
         """
       )
     )
+  }
+
+  /** The schema `default` of an optional query param, e.g. `20L`, or an enum case like `QpStatus.paid`. */
+  private def queryParamDefault(schema: SchemaDefinition, tpe: Type): Option[Term] = schema match {
+    case SchemaDefinition.Enum(values, Some(default)) if values.contains(default) =>
+      tpe match {
+        case Type.Name(enumName) => Some(q"${Term.Name(enumName)}.${ScalaIdents.termName(default)}")
+        case _                   => None
+      }
+    case other => TupsonModelDefaults.scalarDefault(other)
+  }
+
+  private def isCollection(tpe: Type): Boolean = tpe match {
+    case Type.Apply.After_4_6_0(Type.Name("Seq" | "Set"), _) => true
+    case _                                                   => false
   }
 
   private def generatePkgSelect(pkg: String) = {

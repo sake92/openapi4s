@@ -58,7 +58,7 @@ class SttpClientGeneratorSuite extends munit.FunSuite {
     // path + required header + optional header
     assert(
       petClientSrc.contains(
-        "def getPetById(petId: Long, api_key: String, trace: Option[String]): Request[Either[ResponseException[String], Pet]] = {"
+        "def getPetById(petId: Long, api_key: String, trace: Option[String] = None): Request[Either[ResponseException[String], Pet]] = {"
       )
     )
     assert(petClientSrc.contains("uri\"$baseUrl/pet/$petId\""))
@@ -69,7 +69,7 @@ class SttpClientGeneratorSuite extends munit.FunSuite {
     // required + optional query params (enum query param falls back to String)
     assert(
       petClientSrc.contains(
-        "def findPetsByStatus(status: Option[String], limit: Int): Request[Either[ResponseException[String], Seq[Pet]]] = {"
+        "def findPetsByStatus(limit: Int, status: Option[String] = None): Request[Either[ResponseException[String], Seq[Pet]]] = {"
       )
     )
     assert(petClientSrc.contains("uri\"$baseUrl/pet/findByStatus?status=$status&limit=$limit\""))

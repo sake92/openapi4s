@@ -84,6 +84,29 @@ class IncrementalGenerationSuite extends munit.FunSuite {
     )
   }
 
+  test("regenerating tupson models, Sharaf controllers and sttp clients changes nothing") {
+    val folder = Files.createTempDirectory("openapi4s-incremental-idempotent")
+    val config = OpenApiWriter.Config(
+      url = TestUtils.getResourceUrl("enum_params.yaml"),
+      baseFolder = folder,
+      basePackage = "example",
+      models = "tupson",
+      framework = "sharaf",
+      client = "sttp"
+    )
+    OpenApiWriter(config).write()
+    def snapshot() =
+      CompilationTestUtils.listScalaFiles(folder).map(f => f -> Files.readString(folder.resolve(f))).toMap
+    val first = snapshot()
+    // a def built from a spliced quasiquote used to be appended again, or crash the merge when a class had several
+    OpenApiWriter(config).write()
+    val second = snapshot()
+    first.keys.foreach { file =>
+      assertEquals(second(file), first(file), file)
+    }
+    assertEquals(occurrences(first("example/controllers/OrdersController.scala"), "def routes"), 1)
+  }
+
   private def occurrences(source: String, text: String): Int =
     source.sliding(text.length).count(_ == text)
 

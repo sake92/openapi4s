@@ -106,7 +106,18 @@ class SttpClientGenerator(
   ): Defn.Def = {
     val methodName = uniqueName(methodBaseName(pathDef), takenMethodNames)
 
-    val params = mutable.ListBuffer.empty[Term.Param]
+    // param names are not on the wire, so they are camelCased and made unique, e.g. `X-Request-Id` -> `xRequestId`
+    val takenParamNames = mutable.Set.empty[String]
+    def paramTermName(raw: String): Term.Name = Term.Name(uniqueName(ScalaIdents.paramName(raw).value, takenParamNames))
+    val pathParamNames = pathDef.pathSegments.collect { case PathSegment.Param(name, _) =>
+      name -> paramTermName(name)
+    }.toMap
+    val queryParamNames = pathDef.queryParams.map(qp => qp.name -> paramTermName(qp.name)).toMap
+    val headerParamNames = pathDef.headerParams.map(hp => hp.name -> paramTermName(hp.name)).toMap
+
+    // required params first, then the optional ones with defaults
+    val requiredParams = mutable.ListBuffer.empty[Term.Param]
+    val optionalParams = mutable.ListBuffer.empty[Term.Param]
 
     // path params
     pathDef.pathSegments.foreach {
@@ -116,19 +127,22 @@ class SttpClientGenerator(
           allowNullable = false,
           s"${pathDef.method} '${pathDef.path}' path param"
         ).foreach { tpe =>
-          params += param"${ScalaIdents.termName(name)}: ${tpe}"
+          requiredParams += param"${pathParamNames(name)}: ${tpe}"
         }
       case _: PathSegment.Literal =>
     }
-    // query params
+    // query params; sttp's uri interpolator drops None and expands a Seq into repeated params (none when empty)
     pathDef.queryParams.foreach { qp =>
       resolveParamType(
         qp.schema,
         allowNullable = true,
         s"${pathDef.method} '${pathDef.path}' query param"
       ).foreach { tpe =>
-        val finalTpe = if (qp.required) tpe else t"Option[$tpe]"
-        params += param"${ScalaIdents.termName(qp.name)}: ${finalTpe}"
+        val name = queryParamNames(qp.name)
+        if (qp.required) requiredParams += param"${name}: ${tpe}"
+        else if (isCollection(tpe, "Seq")) optionalParams += param"${name}: ${tpe} = Seq.empty"
+        else if (isCollection(tpe, "Set")) optionalParams += param"${name}: ${tpe} = Set.empty"
+        else optionalParams += param"${name}: Option[$tpe] = None"
       }
     }
     // header params
@@ -138,12 +152,13 @@ class SttpClientGenerator(
         allowNullable = true,
         s"${pathDef.method} '${pathDef.path}' header param"
       ).foreach { tpe =>
-        val finalTpe = if (hp.required) tpe else t"Option[$tpe]"
-        params += param"${ScalaIdents.termName(hp.name)}: ${finalTpe}"
+        val name = headerParamNames(hp.name)
+        if (hp.required) requiredParams += param"${name}: ${tpe}"
+        else optionalParams += param"${name}: Option[$tpe] = None"
       }
     }
     // request body param
-    val bodyParamOpt: Option[(String, Type)] = pathDef.reqBody.flatMap { body =>
+    val bodyParamOpt: Option[(Term.Name, Type)] = pathDef.reqBody.flatMap { body =>
       try {
         val tpe = BodyTypes.resolve(
           config,
@@ -151,7 +166,7 @@ class SttpClientGenerator(
           s"${pathDef.method} '${pathDef.path}' req body",
           fallbackAnyType = t"String"
         )
-        Some((resolveBodyParamName(body.schema), tpe))
+        Some((paramTermName(resolveBodyParamName(body.schema)), tpe))
       } catch {
         case e: UnsupportedSchemaException =>
           logger.warn(e.toString)
@@ -159,18 +174,18 @@ class SttpClientGenerator(
       }
     }
     bodyParamOpt.foreach { case (bodyParam, tpe) =>
-      params += param"${ScalaIdents.termName(bodyParam)}: ${tpe}"
+      requiredParams += param"${bodyParam}: ${tpe}"
     }
+    val params = requiredParams ++ optionalParams
 
     // build request: basicRequest.get(uri"...").header(...)...body(...)...response(...)
-    val uriTerm = buildUriTerm(pathDef)
+    val uriTerm = buildUriTerm(pathDef, pathParamNames, queryParamNames)
     val httpMethod = Term.Name(pathDef.method.toLowerCase)
     var reqTerm: Term = Term.Apply(Term.Select(Term.Name("basicRequest"), httpMethod), List(uriTerm))
     pathDef.headerParams.filter(_.required).foreach { hp =>
-      reqTerm = q"${reqTerm}.header(${Lit.String(hp.name)}, ${headerValue(hp, ScalaIdents.termName(hp.name))})"
+      reqTerm = q"${reqTerm}.header(${Lit.String(hp.name)}, ${headerValue(hp, headerParamNames(hp.name))})"
     }
-    bodyParamOpt.foreach { case (bodyParam, _) =>
-      val bodyTerm = ScalaIdents.termName(bodyParam)
+    bodyParamOpt.foreach { case (bodyTerm, _) =>
       // circe's asJson(x) / tupson-sttp's asJson(x) both build a StringBody with ContentType application/json
       reqTerm = q"${reqTerm}.body(asJson(${bodyTerm}))"
     }
@@ -178,7 +193,7 @@ class SttpClientGenerator(
 
     // optional headers use sttp's header(name, Option[String]) overload, which skips None
     pathDef.headerParams.filterNot(_.required).foreach { hp =>
-      val name = ScalaIdents.termName(hp.name)
+      val name = headerParamNames(hp.name)
       val value = headerValue(hp, q"v")
       val optValue = if (value.structure == q"v".structure) name else q"${name}.map(v => ${value})"
       reqTerm = q"${reqTerm}.header(${Lit.String(hp.name)}, ${optValue})"
@@ -196,6 +211,11 @@ class SttpClientGenerator(
   private def headerValue(hp: HeaderParam, value: Term): Term = {
     val tpe = resolveParamType(hp.schema, allowNullable = false, s"header param '${hp.name}'").getOrElse(t"String")
     if (tpe.structure == t"String".structure) value else q"${value}.toString"
+  }
+
+  private def isCollection(tpe: Type, name: String): Boolean = tpe match {
+    case Type.Apply.After_4_6_0(Type.Name(`name`), _) => true
+    case _                                            => false
   }
 
   private def responseAsExpr(pathDef: PathDefinition): Term = {
@@ -262,7 +282,11 @@ class SttpClientGenerator(
   }
 
   /** Builds a `uri"..."` interpolator term, e.g. uri"$baseUrl/pet/$petId?status=$status&limit=$limit" */
-  private def buildUriTerm(pathDef: PathDefinition): Term = {
+  private def buildUriTerm(
+      pathDef: PathDefinition,
+      pathParamNames: Map[String, Term.Name],
+      queryParamNames: Map[String, Term.Name]
+  ): Term = {
     val parts = mutable.ListBuffer[String]("")
     val args = mutable.ListBuffer[Term](Term.Name("baseUrl"))
     val sb = new StringBuilder
@@ -273,7 +297,7 @@ class SttpClientGenerator(
         sb.append("/")
         parts += sb.toString()
         sb.clear()
-        args += Term.Name(name)
+        args += pathParamNames(name)
     }
     val pathStr = sb.toString()
     if (pathDef.queryParams.isEmpty) {
@@ -282,7 +306,7 @@ class SttpClientGenerator(
       pathDef.queryParams.zipWithIndex.foreach { case (qp, i) =>
         val prefix = if (i == 0) pathStr + "?" else "&"
         parts += prefix + qp.name + "="
-        args += Term.Name(qp.name)
+        args += queryParamNames(qp.name)
       }
       parts += ""
     }

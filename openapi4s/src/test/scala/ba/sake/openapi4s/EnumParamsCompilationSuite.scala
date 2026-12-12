@@ -51,11 +51,16 @@ class EnumParamsCompilationSuite extends munit.FunSuite {
 
   test("sharaf controllers with enum params compile") {
     val baseFolder = generate(models = "tupson", framework = "sharaf", client = "none")
+    val controller = Files.readString(baseFolder.resolve("enumparams/controllers/OrdersController.scala"))
+    // querson fills a missing key from the constructor default, or an empty Seq
+    assert(controller.contains("tag: Seq[String], limit: Int = 20"), controller)
+    // without `--validation validson` nothing is validated, so validson is not needed
+    assert(controller.contains("Request.current.queryParams[QP]"), controller)
+    assert(!controller.contains("Validator"), controller)
     CompilationTestUtils.compileGenerated(
       baseFolder.resolve("enumparams"),
       scalaVersion = "3.9.0",
-      dependencies =
-        Seq("ba.sake::sharaf-potateh:0.25.0", "ba.sake::tupson:0.36.0", "ba.sake::validson:0.20.0")
+      dependencies = Seq("ba.sake::sharaf-potateh:0.25.0", "ba.sake::tupson:0.36.0", "ba.sake::validson:0.20.0")
     )
   }
 

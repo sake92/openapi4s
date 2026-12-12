@@ -26,6 +26,20 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/Region'
+        - name: tag
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 20
         - name: X-Region
           in: header
           required: true

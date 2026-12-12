@@ -33,6 +33,8 @@ class OpenApiWriter private (
 
   private val merger = SourceMerger(mergeDefBodies = true)
   private val regenescaGenerator = RegenescaGenerator(merger)
+  // clients are not edited by hand, so their methods are replaced whole, e.g. after a param is renamed
+  private val clientRegenescaGenerator = RegenescaGenerator(SourceMerger(mergeDefBodies = false))
 
   def write(): Seq[GeneratedFileSource] = {
     logger.debug(
@@ -55,10 +57,14 @@ class OpenApiWriter private (
     val frameworkSources = frameworkBackend.generator(config, serverDefinition, modelContract).generate()
     val clientSources = clientBackend.generator(config, clientDefinition, modelContract).generate()
     val packagePath = config.basePackage.replaceAll("\\.", "/")
-    val adaptedGenSourceFiles = (validationSources ++ modelSources ++ frameworkSources ++ clientSources).map { gsf =>
+    def adapt(sources: Seq[GeneratedFileSource]) = sources.map { gsf =>
       gsf.copy(file = config.baseFolder.resolve(packagePath).resolve(gsf.file.toString))
     }
-    regenescaGenerator.generate(adaptedGenSourceFiles)
+    val adaptedSources = adapt(validationSources ++ modelSources ++ frameworkSources)
+    val adaptedClientSources = adapt(clientSources)
+    regenescaGenerator.generate(adaptedSources)
+    clientRegenescaGenerator.generate(adaptedClientSources)
+    val adaptedGenSourceFiles = adaptedSources ++ adaptedClientSources
     logger.debug(
       s"Finished generating OpenApi for '${config.url}' with models='${config.models}', framework='${config.framework}', client='${config.client}'."
     )
