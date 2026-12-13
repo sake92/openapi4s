@@ -1,0 +1,6 @@
+generated/
+generated-models-only/
+.scala-build/
+.bsp/
+.basamake/
+*.semanticdb
