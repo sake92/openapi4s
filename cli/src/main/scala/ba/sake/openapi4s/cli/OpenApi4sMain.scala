@@ -44,6 +44,10 @@ object OpenApi4sMain {
         "Generate all models even when tag filters are set. By default, with tag filters only models used by the selected operations (plus error response models) are generated."
       )
       allModels: Flag,
+      @arg(doc =
+        "Add a @fallback case to named string enums and discriminated oneOfs, so unknown values parse instead of failing. Meant for clients. Tupson only."
+      )
+      enumFallback: Flag,
       @arg(doc = "Log level: trace, debug, info, warn, error or off. Default is info; logs go to stderr.")
       logLevel: String = "info"
   ) = {
@@ -71,7 +75,8 @@ object OpenApi4sMain {
         serverExcludeTags = parseTags(serverExcludeTags),
         clientTags = parseTags(clientTags),
         clientExcludeTags = parseTags(clientExcludeTags),
-        allModels = allModels.value
+        allModels = allModels.value,
+        enumFallback = enumFallback.value
       )
     )
     writer.write()

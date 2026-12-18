@@ -37,7 +37,7 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           Set("LocalDate") -> q"import java.time.LocalDate",
           Set("Instant") -> q"import java.time.Instant",
           Set("UUID") -> q"import java.util.UUID",
-          Set("JsonRW", "discriminator", "Json") -> q"import ba.sake.tupson.*",
+          Set("JsonRW", "discriminator", "Json", "fallback", "other") -> q"import ba.sake.tupson.*",
           Set("Validator") -> q"import ba.sake.validson.Validator",
           Set("QueryStringRW") -> q"import ba.sake.querson.QueryStringRW",
           Set("FromPathParam") -> q"import ba.sake.sharaf.routing.FromPathParam"
@@ -126,17 +126,27 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
 
         modelDefStats
       case enumDef: SchemaDefinition.Enum =>
-        val enumCaseDefs = Defn.RepeatedEnumCase(
-          List.empty,
-          enumDef.values.map { enumDefCaseValue =>
-            ScalaIdents.termName(enumDefCaseValue)
+        val caseNames = enumDef.values.map(ScalaIdents.termName)
+        val enumCaseDefs = Defn.RepeatedEnumCase(List.empty, caseNames)
+        // with `--enumFallback`, values added to the spec later parse as this case
+        val fallbackCaseDefs = Option
+          .when(config.enumFallback) {
+            val name = TupsonModelGenerator.freeName("Unknown", caseNames.map(_.value).toSet)
+            Defn.EnumCase(
+              List(Mod.Annot(init"fallback")),
+              Term.Name(name),
+              Type.ParamClause(Nil),
+              Ctor.Primary(Nil, Name.Anonymous(), Nil),
+              Nil
+            )
           }
-        )
+          .toList
+        val enumStats = enumCaseDefs :: fallbackCaseDefs
         List(
           if (config.framework == "sharaf")
             // so Sharaf can take them directly as query and path params
-            q"""enum ${typeName} derives JsonRW, QueryStringRW, FromPathParam { ${enumCaseDefs} } """
-          else q"""enum ${typeName} derives JsonRW { ${enumCaseDefs} } """
+            q"""enum ${typeName} derives JsonRW, QueryStringRW, FromPathParam { ..${enumStats} } """
+          else q"""enum ${typeName} derives JsonRW { ..${enumStats} } """
         )
       case oneOfSchema: SchemaDefinition.OneOf if oneOfSchema.discriminatorPropertyName.isDefined =>
         val oneOfCases = oneOfSchema.schemas.flatMap {
@@ -157,12 +167,13 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
           logger.warn(s"OneOf without supported sub-schemas at '${namedSchemaName}'. Skipping the model.")
           List.empty
         } else {
+          val discriminatorName = oneOfSchema.discriminatorPropertyName.get
           List(
             q"""
-            @discriminator(${Lit.String(oneOfSchema.discriminatorPropertyName.get)})
+            @discriminator(${Lit.String(discriminatorName)})
             sealed trait ${typeName} derives JsonRW
             """
-          ) ++ oneOfCases
+          ) ++ oneOfCases ++ Option.when(config.enumFallback)(fallbackSubtype(typeName, discriminatorName)).toList
         }
       case aliasSchema: NameableSchemaDefinition if isTypeAliasSchema(aliasSchema) =>
         // named enums with raw values, consts, maps, ad hoc unions -> type aliases
@@ -217,6 +228,16 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
     generatedModelSources
   }
 
+  /** Keeps an unknown subtype: its discriminator value and the rest of the object, so it is written back unchanged. */
+  private def fallbackSubtype(typeName: Type.Name, discriminatorName: String): Stat = {
+    val schemaNames = openApiDefinition.namedSchemaDefinitions.defs.map(_.name.capitalize).toSet
+    val fallbackName = Type.Name(TupsonModelGenerator.freeName(s"Unknown${typeName.value}", schemaNames))
+    val discriminatorParam = ScalaIdents.termName(discriminatorName)
+    val restParam = Term.Name(TupsonModelGenerator.freeName("rest", Set(discriminatorParam.value)))
+    val extendsInit = init"${typeName}()"
+    q"""@fallback case class ${fallbackName}(${discriminatorParam}: String, @other ${restParam}: Map[String, Json]) extends ${extendsInit}"""
+  }
+
   private def isTypeAliasSchema(s: NameableSchemaDefinition): Boolean = s match {
     case _: SchemaDefinition.EnumLiterals => true
     case _: SchemaDefinition.Const        => true
@@ -233,4 +254,11 @@ class TupsonModelGenerator(config: OpenApiWriter.Config, openApiDefinition: Open
       q"${a}.${Term.Name(b)}"
     }
   }
+}
+
+object TupsonModelGenerator {
+
+  /** `base`, or `base` with the first free numeric suffix when `base` is taken. */
+  private[openapi4s] def freeName(base: String, taken: Set[String]): String =
+    Iterator.from(1).map(i => if (i == 1) base else s"$base$i").find(n => !taken.contains(n)).get
 }

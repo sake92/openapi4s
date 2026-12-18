@@ -1,0 +1,52 @@
+openapi: 3.0.3
+info:
+  title: Enum fallback
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Color:
+      type: string
+      enum: [red, green]
+    # a spec value already named like the fallback case
+    Status:
+      type: string
+      enum: [Unknown, active]
+    # `type` is a keyword, so the discriminator field needs backticks
+    Shape:
+      oneOf:
+        - $ref: "#/components/schemas/Circle"
+        - $ref: "#/components/schemas/Square"
+      discriminator:
+        propertyName: type
+    Circle:
+      type: object
+      required: [radius]
+      properties:
+        radius:
+          type: integer
+          format: int32
+    Square:
+      type: object
+      required: [side]
+      properties:
+        side:
+          type: integer
+          format: int32
+    # a schema already named like the fallback subtype
+    UnknownShape:
+      type: object
+      properties:
+        note:
+          type: string
+    # `rest` is taken by the discriminator
+    Event:
+      oneOf:
+        - $ref: "#/components/schemas/Started"
+      discriminator:
+        propertyName: rest
+    Started:
+      type: object
+      properties:
+        at:
+          type: string

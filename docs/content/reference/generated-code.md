@@ -32,6 +32,29 @@ Each named schema (an entry in `components.schemas`, a JSON Schema file, or a `$
 
 Codecs are derived next to each model: `derives JsonRW` for Tupson, or a `given Codec` for Circe. Constraints become Validson validators for Tupson models with `--validation validson`, or Iron refined types with `--validation iron`.
 
+### Unknown enum values
+
+A server may add enum values or `oneOf` subtypes before your client is regenerated, and parsing a value the code doesn't know fails. With `--enumFallback` (Tupson only), each named string enum and discriminated `oneOf` gets a Tupson `@fallback` case that unknown values parse as:
+
+```scala
+enum Color derives JsonRW {
+  case red, green
+  @fallback case Unknown
+}
+
+@discriminator("type") sealed trait Shape derives JsonRW
+case class Circle(radius: Int) extends Shape()
+@fallback case class UnknownShape(`type`: String, @other rest: Map[String, Json]) extends Shape()
+```
+
+- `UnknownShape` keeps the discriminator value and the other fields, so it is written back unchanged.
+- An enum's fallback case doesn't keep the value it read: `Color.Unknown` is written as `"Unknown"`. Don't send it back to the server.
+- If the name is taken, by an enum value or another schema, a number is added: `Unknown2`, `UnknownShape2`.
+- Inline enums are literal unions such as `"a" | "b"`, so they get no fallback.
+- The flag is meant for clients. A server generated with it would accept unknown values instead of rejecting them. Sharaf query and path params still reject them.
+
+The generator writes the fallback case, so regeneration keeps it. A fallback case you add by hand is lost on the next regeneration.
+
 ## Operations
 
 Operations are grouped by their **first tag**. Untagged operations go to a `Default` group. Each group becomes one class:

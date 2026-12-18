@@ -25,6 +25,7 @@ cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
 | `--serverTags`, `--serverExcludeTags` | none | Server-only tag overrides |
 | `--clientTags`, `--clientExcludeTags` | none | Client-only tag overrides |
 | `--allModels` | off | Generate all models even when tag filters are set; see [generate part of an API](/howtos/filter-by-tags.html) |
+| `--enumFallback` | off | Tupson only: add a `@fallback` case to named string enums and discriminated `oneOf`s, so values a newer server adds parse instead of failing; see [generated code](/reference/generated-code.html#unknown-enum-values) |
 | `--url` | `openapi.json` | OpenAPI or OpenRPC URL/path, JSON Schema HTTP(S) URL, file, or directory |
 | `--baseFolder` | `src/main/scala` | Generated source directory |
 | `--basePackage` | required | Package for generated sources |

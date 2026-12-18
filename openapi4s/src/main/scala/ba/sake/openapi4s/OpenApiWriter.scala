@@ -124,6 +124,12 @@ object OpenApiWriter extends LazyLogging {
       )
     }
 
+    if (config.enumFallback && modelId != ModelBackendId.Tupson) {
+      throw new RuntimeException(
+        s"Incompatible config: --enumFallback needs --models tupson, not '${config.models}'."
+      )
+    }
+
     new OpenApiWriter(
       config,
       modelBackend,
@@ -187,7 +193,11 @@ object OpenApiWriter extends LazyLogging {
       /** When tag filters are set, only models reachable from the selected operations (plus error response models) are
         * generated. Set to `true` to generate all models regardless of tag filters.
         */
-      allModels: Boolean = false
+      allModels: Boolean = false,
+      /** Add a Tupson `@fallback` case to each named string enum and discriminated `oneOf`, so values a newer server
+        * adds parse instead of failing. Meant for clients: a server would accept unknown values too. Tupson only.
+        */
+      enumFallback: Boolean = false
   )
 
   /** The definition used for model (and validation) generation.
