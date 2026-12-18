@@ -100,6 +100,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Generate all models even when tag filters are set; see <a href="https://sake92.github.io/openapi4s/howtos/filter-by-tags.html">generate part of an API</a></td>
        </tr>
        <tr>
+        <td><code>--enumFallback</code></td>
+        <td>off</td>
+        <td>Tupson only: add a <code>@fallback</code> case to named string enums and discriminated <code>oneOf</code>s, so values a newer server adds parse instead of failing; see <a href="https://sake92.github.io/openapi4s/reference/generated-code.html#unknown-enum-values">generated code</a></td>
+       </tr>
+       <tr>
         <td><code>--url</code></td>
         <td><code>openapi.json</code></td>
         <td>OpenAPI or OpenRPC URL/path, JSON Schema HTTP(S) URL, file, or directory</td>

@@ -124,6 +124,25 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </tbody>
      </table>
      <p>Codecs are derived next to each model: <code>derives JsonRW</code> for Tupson, or a <code>given Codec</code> for Circe. Constraints become Validson validators for Tupson models with <code>--validation validson</code>, or Iron refined types with <code>--validation iron</code>.</p>
+     <h3 id="unknown-enum-values">Unknown enum values<a href="#unknown-enum-values" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <p>A server may add enum values or <code>oneOf</code> subtypes before your client is regenerated, and parsing a value the code doesn't know fails. With <code>--enumFallback</code> (Tupson only), each named string enum and discriminated <code>oneOf</code> gets a Tupson <code>@fallback</code> case that unknown values parse as:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">enum</span> <span class="hljs-type">Color</span> derives <span class="hljs-type">JsonRW</span> {
+  <span class="hljs-keyword">case</span> red, green
+  <span class="hljs-meta">@fallback</span> <span class="hljs-keyword">case</span> <span class="hljs-type">Unknown</span>
+}
+
+<span class="hljs-meta">@discriminator</span>(<span class="hljs-string">"type"</span>) <span class="hljs-keyword">sealed</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Shape</span> <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Circle</span>(<span class="hljs-params">radius: <span class="hljs-type">Int</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span>(<span class="hljs-params"></span>)</span>
+<span class="hljs-meta">@fallback</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">UnknownShape</span>(<span class="hljs-params">`type`: <span class="hljs-type">String</span>, @other rest: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Json</span>]</span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Shape</span>(<span class="hljs-params"></span>)</span>
+</code></pre>
+     <ul>
+      <li><code>UnknownShape</code> keeps the discriminator value and the other fields, so it is written back unchanged.</li>
+      <li>An enum's fallback case doesn't keep the value it read: <code>Color.Unknown</code> is written as <code>"Unknown"</code>. Don't send it back to the server.</li>
+      <li>If the name is taken, by an enum value or another schema, a number is added: <code>Unknown2</code>, <code>UnknownShape2</code>.</li>
+      <li>Inline enums are literal unions such as <code>"a" | "b"</code>, so they get no fallback.</li>
+      <li>The flag is meant for clients. A server generated with it would accept unknown values instead of rejecting them. Sharaf query and path params still reject them.</li>
+     </ul>
+     <p>The generator writes the fallback case, so regeneration keeps it. A fallback case you add by hand is lost on the next regeneration.</p>
      <h2 id="operations">Operations<a href="#operations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Operations are grouped by their <strong>first tag</strong>. Untagged operations go to a <code>Default</code> group. Each group becomes one class:</p>
      <table>
@@ -241,7 +260,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <ul>
         <li><a href="#generated-code">Generated code</a>
          <ul>
-          <li><a href="#schemas">Schemas</a></li>
+          <li><a href="#schemas">Schemas</a>
+           <ul>
+            <li><a href="#unknown-enum-values">Unknown enum values</a></li>
+           </ul></li>
           <li><a href="#operations">Operations</a></li>
           <li><a href="#json-rpc-methods">JSON-RPC methods</a></li>
           <li><a href="#servers">Servers</a></li>
