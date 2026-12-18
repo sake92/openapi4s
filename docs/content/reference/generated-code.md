@@ -44,6 +44,28 @@ Operations are grouped by their **first tag**. Untagged operations go to a `Defa
 
 Server cases decode the request body and query parameters for you. Replace the `501` response with your implementation.
 
+## JSON-RPC methods
+
+From an [OpenRPC](https://spec.open-rpc.org/) document, methods are grouped by their first tag like operations are:
+
+| Backend | Class | One per method |
+|---|---|---|
+| Ekser server | `servers/<Tag>Server` with `def routes: RpcRoutes` | a `case "<method>"` that decodes the params into a local `case class Params` and throws `RpcError.notImplemented` |
+| Ekser client | `clients/<Tag>Client(rpc: RpcClient)` | a blocking method named after the method, e.g. `tasks/list` becomes `tasksList` |
+
+| OpenRPC | Scala |
+|---|---|
+| param with `required: true` | a plain field or argument |
+| other params | server: the schema `default`, an empty collection or `Option[T] = None`; client: an empty collection or `Option[T] = None`, left out of the request when `None` |
+| inline object or enum param | a named tuple or a literal union, as for Tupson inline bodies |
+| `paramStructure: by-position` | the client sends an array in spec order; otherwise an object. The server accepts both |
+| no `result` | a notification: the client uses `rpc.notify` and returns `Unit` |
+| `result` with schema `type: null` | `Unit` |
+| `errors`, `components.errors` | constants in `Errors`, e.g. `val petNotFound: RpcError = RpcError(-32001, "Pet not found")` |
+| `servers` | constants in the client's `Servers` object |
+
+`Params` fields are named exactly like the params, since they are matched by name on the wire. See [the Ekser how-to](/howtos/jsonrpc-ekser.html).
+
 ## Servers
 
 With `--client sttp`, the document's top-level `servers` become constants in one shared object:

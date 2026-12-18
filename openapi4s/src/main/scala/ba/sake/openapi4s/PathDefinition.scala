@@ -41,5 +41,9 @@ object PathDefinitions {
     * end up in one generated class instead of two classes with the same file name. Keys are the camel-cased tags.
     */
   def groupByTagClassName(defs: List[PathDefinition]): Map[String, List[PathDefinition]] =
-    defs.groupBy(d => org.apache.commons.text.CaseUtils.toCamelCase(d.getTag, true, '_'))
+    defs.groupBy(d => tagClassName(d.getTag))
+
+  /** The class name prefix a tag becomes, e.g. `pet_store` -> `PetStore`. */
+  def tagClassName(tag: String): String =
+    org.apache.commons.text.CaseUtils.toCamelCase(tag, true, '_')
 }

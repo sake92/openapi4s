@@ -15,12 +15,30 @@ object CompilationTestUtils {
   private val CompileXmx = sys.env.getOrElse("OPENAPI4S_COMPILE_XMX", "6g")
 
   /** Compiles all .scala files under `base` with scala-cli. Fails the assertion on non-zero exit. */
-  def compileGenerated(base: Path, scalaVersion: String, dependencies: Seq[String]): Unit = {
-    checkGenerated(base, scalaVersion, dependencies, "compile", Nil)
+  def compileGenerated(
+      base: Path,
+      scalaVersion: String,
+      dependencies: Seq[String],
+      repositories: Seq[String] = Seq.empty
+  ): Unit = {
+    checkGenerated(
+      base,
+      scalaVersion,
+      dependencies,
+      "compile",
+      repositories.flatMap(r => List("--repository", r)).toList
+    )
   }
 
-  def runGenerated(base: Path, scalaVersion: String, dependencies: Seq[String], mainClass: String): Unit = {
-    checkGenerated(base, scalaVersion, dependencies, "run", List("--main-class", mainClass))
+  def runGenerated(
+      base: Path,
+      scalaVersion: String,
+      dependencies: Seq[String],
+      mainClass: String,
+      repositories: Seq[String] = Seq.empty
+  ): Unit = {
+    val repositoryArgs = repositories.flatMap(r => List("--repository", r)).toList
+    checkGenerated(base, scalaVersion, dependencies, "run", List("--main-class", mainClass) ++ repositoryArgs)
   }
 
   private def checkGenerated(

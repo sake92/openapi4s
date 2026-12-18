@@ -12,7 +12,11 @@ case class OpenApiDefinition(
     /** Schemas of error responses (4xx, 5xx, `default`) across the whole spec, plus `components.responses`. Models
       * reachable from these are always generated, even when filtering by tags.
       */
-    errorSchemas: List[SchemaDefinition] = List.empty
+    errorSchemas: List[SchemaDefinition] = List.empty,
+    /** JSON-RPC methods, from an OpenRPC document. */
+    rpcMethodDefinitions: List[RpcMethodDefinition] = List.empty,
+    /** Errors an OpenRPC document declares, by its methods or in `components.errors`. */
+    rpcErrors: List[RpcErrorDefinition] = List.empty
 ) extends LazyLogging {
   // make OneOf-s come first!
   def normalized: OpenApiDefinition = {
@@ -30,7 +34,14 @@ case class OpenApiDefinition(
 
 object OpenApiDefinition extends LazyLogging {
 
-  private[openapi4s] case class ParsedInput(definition: OpenApiDefinition, isJsonSchema: Boolean)
+  private[openapi4s] sealed abstract class InputKind
+  private[openapi4s] object InputKind {
+    case object OpenApi extends InputKind
+    case object JsonSchema extends InputKind
+    case object OpenRpc extends InputKind
+  }
+
+  private[openapi4s] case class ParsedInput(definition: OpenApiDefinition, kind: InputKind)
 
   /** @param inlineBodies
     *   keep inline (unnamed) object/union/map request and response bodies, see [[PathDefinitionsResolver]].
@@ -38,9 +49,13 @@ object OpenApiDefinition extends LazyLogging {
   def parse(url: String, inlineBodies: Boolean = false): OpenApiDefinition = parseInput(url, inlineBodies).definition
 
   private[openapi4s] def parseInput(url: String, inlineBodies: Boolean = false): ParsedInput =
-    JsonSchemaDefinition.tryParse(url) match {
-      case Some(definition) => ParsedInput(definition, isJsonSchema = true)
-      case None             => ParsedInput(parseOpenApi(url, inlineBodies), isJsonSchema = false)
+    OpenRpcDefinition.tryParse(url) match {
+      case Some(definition) => ParsedInput(definition, InputKind.OpenRpc)
+      case None             =>
+        JsonSchemaDefinition.tryParse(url) match {
+          case Some(definition) => ParsedInput(definition, InputKind.JsonSchema)
+          case None             => ParsedInput(parseOpenApi(url, inlineBodies), InputKind.OpenApi)
+        }
     }
 
   def isJsonSchemaInput(url: String): Boolean = JsonSchemaDefinition.isInput(url)

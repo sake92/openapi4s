@@ -218,7 +218,9 @@ class OpenApiGeneratorSuite extends munit.FunSuite {
   }
 
   test("composed generator should reject unknown client backend") {
-    interceptMessage[RuntimeException]("Unknown client backend 'bogus'. Available client backends: 'sttp', 'none'") {
+    interceptMessage[RuntimeException](
+      "Unknown client backend 'bogus'. Available client backends: 'sttp', 'ekser', 'none'"
+    ) {
       OpenApiWriter(
         OpenApiWriter.Config(
           url = TestUtils.getResourceUrl("petstore_3.0.0.json"),

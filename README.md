@@ -2,7 +2,8 @@
 
 OpenAPI4s generates idiomatic Scala 3 models, HTTP server routes, clients, and
 validators from OpenAPI 3.0/3.1 specifications. It also supports plain JSON
-Schemas for model generation.
+Schemas for model generation, and OpenRPC documents for JSON-RPC servers and
+clients on [Ekser](https://github.com/sake92/ekser).
 
 [![CI](https://github.com/sake92/openapi4s/actions/workflows/ci.yml/badge.svg)](https://github.com/sake92/openapi4s/actions/workflows/ci.yml)
 

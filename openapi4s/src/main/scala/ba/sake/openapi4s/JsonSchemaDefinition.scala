@@ -279,7 +279,7 @@ object JsonSchemaDefinition extends LazyLogging {
     }
 
   private def isJsonSchemaDocument(root: JsonNode): Boolean =
-    root != null && root.isObject && !root.has("openapi") && !root.has("swagger")
+    root != null && root.isObject && !root.has("openapi") && !root.has("swagger") && !root.has("openrpc")
 
   private def hasJsonExtension(uri: URI): Boolean =
     Option(uri.getPath).exists(_.toLowerCase(Locale.ROOT).endsWith(".json"))
@@ -410,7 +410,7 @@ object JsonSchemaDefinition extends LazyLogging {
       }
   }
 
-  private def parseSchema(node: JsonNode, name: String): Schema[?] = {
+  private[openapi4s] def parseSchema(node: JsonNode, name: String): Schema[?] = {
     val result = new OpenAPIDeserializer.ParseResult().openapi31(true)
     val schema = new OpenAPIDeserializer().getJsonSchema(node, name, result)
     if (schema == null) {

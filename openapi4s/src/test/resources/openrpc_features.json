@@ -1,0 +1,81 @@
+{
+  "openrpc": "1.3.2",
+  "info": { "title": "Features", "version": "1.0.0" },
+  "servers": [{ "url": "http://localhost:8181/rpc" }],
+  "methods": [
+    {
+      "name": "pets/list",
+      "tags": [{ "name": "pets" }],
+      "params": [
+        { "name": "limit", "schema": { "type": "integer", "format": "int32", "default": 20 } },
+        { "name": "tags", "schema": { "type": "array", "items": { "type": "string" } } },
+        { "name": "sort", "schema": { "type": "string", "enum": ["asc", "desc"] } }
+      ],
+      "result": { "name": "pets", "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Pet" } } }
+    },
+    {
+      "name": "pets/get",
+      "tags": [{ "name": "pets" }],
+      "paramStructure": "by-position",
+      "params": [{ "$ref": "#/components/contentDescriptors/PetId" }],
+      "result": { "name": "pet", "schema": { "$ref": "#/components/schemas/Pet" } },
+      "errors": [{ "$ref": "#/components/errors/PetNotFound" }]
+    },
+    {
+      "name": "pets.create",
+      "tags": [{ "$ref": "#/components/tags/Pets" }],
+      "paramStructure": "by-name",
+      "params": [
+        { "name": "name", "required": true, "schema": { "type": "string" } },
+        { "name": "type", "schema": { "type": "string" } },
+        {
+          "name": "owner",
+          "schema": {
+            "type": "object",
+            "properties": { "name": { "type": "string" }, "email": { "type": "string" } },
+            "required": ["name"]
+          }
+        }
+      ],
+      "result": { "name": "id", "schema": { "type": "integer", "format": "int64" } }
+    },
+    {
+      "name": "pets_adopted",
+      "summary": "A notification: no result",
+      "tags": [{ "name": "pets" }],
+      "params": [{ "name": "petId", "required": true, "schema": { "type": "integer", "format": "int32" } }]
+    },
+    {
+      "name": "store/reset",
+      "tags": [{ "name": "store" }],
+      "params": [],
+      "result": { "name": "nothing", "schema": { "type": "null" } }
+    },
+    {
+      "name": "ping",
+      "params": [],
+      "result": { "name": "pong", "schema": { "type": "string" } },
+      "errors": [{ "code": -32050, "message": "Busy" }]
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Pet": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int32" },
+          "name": { "type": "string" },
+          "status": { "$ref": "#/components/schemas/PetStatus" }
+        },
+        "required": ["id", "name"]
+      },
+      "PetStatus": { "type": "string", "enum": ["available", "adopted"] },
+      "Unused": { "type": "object", "properties": { "x": { "type": "string" } } }
+    },
+    "contentDescriptors": {
+      "PetId": { "name": "petId", "required": true, "schema": { "type": "integer", "format": "int32" } }
+    },
+    "errors": { "PetNotFound": { "code": -32001, "message": "Pet not found" } },
+    "tags": { "Pets": { "name": "pets" } }
+  }
+}

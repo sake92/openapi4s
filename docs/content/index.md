@@ -7,7 +7,7 @@ pagination:
 
 # {{ page.title }}
 
-Generate idiomatic Scala 3 models, validation types, HTTP server routes and clients from OpenAPI or JSON Schema documents.
+Generate idiomatic Scala 3 models, validation types, HTTP server routes and clients from OpenAPI or JSON Schema documents, and JSON-RPC servers and clients from OpenRPC documents.
 
 Use OpenAPI4s with the [CLI](/reference/cli.html), [sbt plugin](https://github.com/sake92/sbt-openapi4s), [Mill plugin](https://github.com/sake92/mill-openapi4s) or [Deder plugin](https://github.com/sake92/deder-plugins/tree/main/deder-openapi4s)
 

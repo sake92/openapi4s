@@ -11,13 +11,15 @@ object OpenApi4sMain {
   def run(
       @arg(doc = "Model backend: 'circe' or 'tupson'. Defaults to 'tupson'.")
       models: String = "tupson",
-      @arg(doc = "Server framework backend: 'http4s' or 'sharaf'. If unset, no server is generated.")
+      @arg(doc =
+        "Server framework backend: 'http4s' or 'sharaf' for OpenAPI, 'ekser' for OpenRPC. If unset, no server is generated."
+      )
       framework: Option[String] = None,
-      @arg(doc = "Client backend: 'sttp'. If unset, no client is generated.")
+      @arg(doc = "Client backend: 'sttp' for OpenAPI, 'ekser' for OpenRPC. If unset, no client is generated.")
       client: Option[String] = None,
       @arg(
         doc =
-          "OpenAPI URL/file path, or a JSON Schema HTTP(S) URL/.json file/.json directory. Default is 'openapi.json'"
+          "OpenAPI or OpenRPC URL/file path, or a JSON Schema HTTP(S) URL/.json file/.json directory. Default is 'openapi.json'"
       )
       url: String = "openapi.json",
       @arg(doc = "Base folder for generated sources. Default is 'src/main/scala'")
@@ -108,26 +110,28 @@ object OpenApi4sMain {
       case None           => "none"
       case Some("http4s") => "http4s"
       case Some("sharaf") => "sharaf"
+      case Some("ekser")  => "ekser"
       case Some("none")   =>
         throw new RuntimeException(
-          "Invalid --framework value 'none'. To generate no server, omit --framework entirely. Available server frameworks: 'http4s', 'sharaf'."
+          "Invalid --framework value 'none'. To generate no server, omit --framework entirely. Available server frameworks: 'http4s', 'sharaf', 'ekser'."
         )
       case Some(other) =>
         throw new RuntimeException(
-          s"Unknown framework backend '$other'. Available framework backends: 'http4s', 'sharaf'."
+          s"Unknown framework backend '$other'. Available framework backends: 'http4s', 'sharaf', 'ekser'."
         )
     }
 
     val c = client.map(_.toLowerCase) match {
-      case None         => "none"
-      case Some("sttp") => "sttp"
-      case Some("none") =>
+      case None          => "none"
+      case Some("sttp")  => "sttp"
+      case Some("ekser") => "ekser"
+      case Some("none")  =>
         throw new RuntimeException(
-          "Invalid --client value 'none'. To generate no client, omit --client entirely. Available client backends: 'sttp'."
+          "Invalid --client value 'none'. To generate no client, omit --client entirely. Available client backends: 'sttp', 'ekser'."
         )
       case Some(other) =>
         throw new RuntimeException(
-          s"Unknown client backend '$other'. Available client backends: 'sttp'."
+          s"Unknown client backend '$other'. Available client backends: 'sttp', 'ekser'."
         )
     }
 

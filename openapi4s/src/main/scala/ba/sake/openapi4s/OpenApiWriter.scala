@@ -92,13 +92,7 @@ object OpenApiWriter extends LazyLogging {
     }
 
     val parsedInput = OpenApiDefinition.parseInput(config.url, inlineBodies(config))
-    val generatesServerOrClient =
-      frameworkId != FrameworkBackendId.NoFramework || clientId != ClientBackendId.NoClient
-    if (parsedInput.isJsonSchema && generatesServerOrClient) {
-      throw new RuntimeException(
-        "JSON Schema input supports model generation only; omit --framework and --client."
-      )
-    }
+    validateInputKind(parsedInput.kind, modelId, frameworkId, clientId)
 
     val modelBackend = modelBackends(modelId)
     val frameworkBackend = frameworkBackends(frameworkId)
@@ -138,6 +132,38 @@ object OpenApiWriter extends LazyLogging {
       clientBackend,
       parsedInput.definition
     )
+  }
+
+  /** Each kind of input has its own server and client backends: Ekser is JSON-RPC, the others are HTTP. */
+  private def validateInputKind(
+      kind: OpenApiDefinition.InputKind,
+      modelId: ModelBackendId,
+      frameworkId: FrameworkBackendId,
+      clientId: ClientBackendId
+  ): Unit = {
+    import OpenApiDefinition.InputKind
+    val generatesServerOrClient =
+      frameworkId != FrameworkBackendId.NoFramework || clientId != ClientBackendId.NoClient
+    kind match {
+      case InputKind.JsonSchema if generatesServerOrClient =>
+        throw new RuntimeException(
+          "JSON Schema input supports model generation only; omit --framework and --client."
+        )
+      case InputKind.OpenRpc =>
+        if (!Set[FrameworkBackendId](FrameworkBackendId.NoFramework, FrameworkBackendId.Ekser).contains(frameworkId))
+          throw new RuntimeException(
+            s"OpenRPC input supports only --framework ekser, not '${frameworkId.toString.toLowerCase}'."
+          )
+        if (!Set[ClientBackendId](ClientBackendId.NoClient, ClientBackendId.Ekser).contains(clientId))
+          throw new RuntimeException(
+            s"OpenRPC input supports only --client ekser, not '${clientId.toString.toLowerCase}'."
+          )
+        if (generatesServerOrClient && modelId != ModelBackendId.Tupson)
+          throw new RuntimeException("Ekser servers and clients need --models tupson.")
+      case InputKind.OpenApi | InputKind.JsonSchema =>
+        if (frameworkId == FrameworkBackendId.Ekser || clientId == ClientBackendId.Ekser)
+          throw new RuntimeException("--framework ekser and --client ekser need an OpenRPC document as input.")
+    }
   }
 
   /** Tupson renders inline body objects as named tuples, so it can keep them. */
@@ -181,10 +207,10 @@ object OpenApiWriter extends LazyLogging {
     val isFiltered = activeFilters.exists { case (include, exclude) => include.isDefined || exclude.isDefined }
     if (config.allModels || !isFiltered) definition
     else {
-      val operations = activeFilters
-        .flatMap { case (include, exclude) => filterByTags(definition, include, exclude).pathDefinitions.defs }
-        .distinctBy(op => (op.method, op.path))
-      val minimized = ModelReachability.minimize(definition, operations)
+      val filtered = activeFilters.map { case (include, exclude) => filterByTags(definition, include, exclude) }
+      val operations = filtered.flatMap(_.pathDefinitions.defs).distinctBy(op => (op.method, op.path))
+      val rpcMethods = filtered.flatMap(_.rpcMethodDefinitions).distinctBy(_.name)
+      val minimized = ModelReachability.minimize(definition, operations, rpcMethods)
       logger.info(
         s"Generating ${minimized.namedSchemaDefinitions.defs.size} of ${definition.namedSchemaDefinitions.defs.size} " +
           "models (reachable from selected tags + error responses). Use allModels to generate all."
@@ -204,12 +230,10 @@ object OpenApiWriter extends LazyLogging {
     if (include.isEmpty && exclude.isEmpty) definition
     else {
       def matches(tags: List[String], tag: String) = tags.exists(_.equalsIgnoreCase(tag))
+      def selected(tag: String) = !exclude.exists(matches(_, tag)) && include.forall(matches(_, tag))
       definition.copy(
-        pathDefinitions = PathDefinitions(
-          definition.pathDefinitions.defs.filter { d =>
-            !exclude.exists(matches(_, d.getTag)) && include.forall(matches(_, d.getTag))
-          }
-        )
+        pathDefinitions = PathDefinitions(definition.pathDefinitions.defs.filter(d => selected(d.getTag))),
+        rpcMethodDefinitions = definition.rpcMethodDefinitions.filter(d => selected(d.getTag))
       )
     }
 

@@ -33,7 +33,7 @@ class OpenApi4sMainSuite extends munit.FunSuite {
 
   test("--framework none is rejected") {
     interceptMessage[RuntimeException](
-      "Invalid --framework value 'none'. To generate no server, omit --framework entirely. Available server frameworks: 'http4s', 'sharaf'."
+      "Invalid --framework value 'none'. To generate no server, omit --framework entirely. Available server frameworks: 'http4s', 'sharaf', 'ekser'."
     ) {
       OpenApi4sMain.resolveBackends("tupson", Some("none"), None)
     }
@@ -41,7 +41,7 @@ class OpenApi4sMainSuite extends munit.FunSuite {
 
   test("--client none is rejected") {
     interceptMessage[RuntimeException](
-      "Invalid --client value 'none'. To generate no client, omit --client entirely. Available client backends: 'sttp'."
+      "Invalid --client value 'none'. To generate no client, omit --client entirely. Available client backends: 'sttp', 'ekser'."
     ) {
       OpenApi4sMain.resolveBackends("tupson", None, Some("none"))
     }
@@ -55,14 +55,14 @@ class OpenApi4sMainSuite extends munit.FunSuite {
 
   test("unknown framework backend is rejected") {
     interceptMessage[RuntimeException](
-      "Unknown framework backend 'bogus'. Available framework backends: 'http4s', 'sharaf'."
+      "Unknown framework backend 'bogus'. Available framework backends: 'http4s', 'sharaf', 'ekser'."
     ) {
       OpenApi4sMain.resolveBackends("tupson", Some("bogus"), None)
     }
   }
 
   test("unknown client backend is rejected") {
-    interceptMessage[RuntimeException]("Unknown client backend 'bogus'. Available client backends: 'sttp'.") {
+    interceptMessage[RuntimeException]("Unknown client backend 'bogus'. Available client backends: 'sttp', 'ekser'.") {
       OpenApi4sMain.resolveBackends("tupson", None, Some("bogus"))
     }
   }

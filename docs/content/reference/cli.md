@@ -17,15 +17,15 @@ cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
 | Flag | Default | Description |
 |---|---|---|
 | `--models` | `tupson` | Model backend: `circe` or `tupson` |
-| `--framework` | none | Server backend: `http4s` or `sharaf` |
+| `--framework` | none | Server backend: `http4s` or `sharaf`; `ekser` for OpenRPC |
 | `--validation` | `none` | Validation backend: `none`, `iron` or `validson` |
-| `--client` | none | Client backend: `sttp` |
+| `--client` | none | Client backend: `sttp`; `ekser` for OpenRPC |
 | `--tags` | none | Comma-separated operation tags to include |
 | `--excludeTags` | none | Comma-separated tags to exclude; wins over `--tags` |
 | `--serverTags`, `--serverExcludeTags` | none | Server-only tag overrides |
 | `--clientTags`, `--clientExcludeTags` | none | Client-only tag overrides |
 | `--allModels` | off | Generate all models even when tag filters are set; see [generate part of an API](/howtos/filter-by-tags.html) |
-| `--url` | `openapi.json` | OpenAPI URL/path, JSON Schema HTTP(S) URL, file, or directory |
+| `--url` | `openapi.json` | OpenAPI or OpenRPC URL/path, JSON Schema HTTP(S) URL, file, or directory |
 | `--baseFolder` | `src/main/scala` | Generated source directory |
 | `--basePackage` | required | Package for generated sources |
 | `--logLevel` | `info` | `trace`, `debug`, `info`, `warn`, `error` or `off`; logs go to stderr |
@@ -39,7 +39,8 @@ Sources are written below `<baseFolder>/<basePackage as a path>/`:
 | `models` | One file per schema; `Newtypes.scala` with `--validation iron` | Always |
 | `routes` | One `<Tag>Routes` class per tag | `--framework http4s` |
 | `controllers` | One `<Tag>Controller` class per tag | `--framework sharaf` |
-| `clients` | One `<Tag>Client` class per tag, plus `Servers.scala` when the document has `servers` | `--client sttp` |
+| `servers` | One `<Tag>Server` class per tag, plus `Errors.scala` when the document declares errors | `--framework ekser` |
+| `clients` | One `<Tag>Client` class per tag, plus `Servers.scala` when the document has `servers` (and `Errors.scala` with Ekser) | `--client sttp` or `--client ekser` |
 
 See [generated code](/reference/generated-code.html) for how schemas and operations map to Scala.
 

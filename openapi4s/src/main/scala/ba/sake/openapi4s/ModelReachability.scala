@@ -4,16 +4,21 @@ import scala.collection.mutable
 
 /** Computes the minimal set of named models needed by a set of operations.
   *
-  * Roots are everything the selected operations reference (path/query/header params, request and response bodies), plus
-  * all error response schemas of the whole spec (those are always kept). From the roots, `$ref`s are followed
-  * transitively (object properties, arrays, maps, oneOf/anyOf/allOf branches, discriminator mappings).
+  * Roots are everything the selected operations reference (path/query/header params, request and response bodies, or
+  * JSON-RPC params and results), plus all error response schemas of the whole spec (those are always kept). From the
+  * roots, `$ref`s are followed transitively (object properties, arrays, maps, oneOf/anyOf/allOf branches, discriminator
+  * mappings).
   */
 object ModelReachability {
 
-  def minimize(definition: OpenApiDefinition, operations: List[PathDefinition]): OpenApiDefinition = {
+  def minimize(
+      definition: OpenApiDefinition,
+      operations: List[PathDefinition],
+      rpcMethods: List[RpcMethodDefinition] = List.empty
+  ): OpenApiDefinition = {
     val namedByName = definition.namedSchemaDefinitions.defs.map(d => d.name -> d).toMap
 
-    val roots = operations.flatMap(operationSchemas) ++ definition.errorSchemas
+    val roots = operations.flatMap(operationSchemas) ++ rpcMethods.flatMap(rpcMethodSchemas) ++ definition.errorSchemas
     val reachable = mutable.LinkedHashSet.empty[String]
     val queue = mutable.Queue.empty[String]
     def enqueue(names: Iterable[String]): Unit =
@@ -40,6 +45,12 @@ object ModelReachability {
       op.headerParams.map(_.schema) ++
       op.reqBody.map(_.schema) ++
       op.resBody.map(_.schema)
+
+  private def rpcMethodSchemas(method: RpcMethodDefinition): List[SchemaDefinition] =
+    method.params.map(_.schema) ++ (method.result match {
+      case RpcResultDefinition.Value(schema) => List(schema)
+      case _                                 => List.empty
+    })
 
   /** Names of named schemas directly referenced by `schema` (not following refs). */
   private[openapi4s] def refNames(schema: SchemaDefinition): List[String] = schema match {

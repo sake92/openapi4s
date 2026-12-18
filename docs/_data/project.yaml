@@ -27,6 +27,8 @@ howtos:
     url: "/howtos/validation.html"
   - label: "Generate a Sharaf server"
     url: "/howtos/sharaf-server.html"
+  - label: "Generate a JSON-RPC server and client from OpenRPC"
+    url: "/howtos/jsonrpc-ekser.html"
 references:
   - label: "CLI"
     url: "/reference/cli.html"

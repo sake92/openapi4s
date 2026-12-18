@@ -1,6 +1,7 @@
 package ba.sake.openapi4s
 
 import ba.sake.openapi4s.OpenApiWriter.Config
+import ba.sake.openapi4s.ekser.EkserServerGenerator
 import ba.sake.openapi4s.http4s.Http4sGenerator
 import ba.sake.openapi4s.sharaf.SharafGenerator
 import ba.sake.regenesca.GeneratedFileSource
@@ -10,16 +11,18 @@ object FrameworkBackendId {
   case object NoFramework extends FrameworkBackendId
   case object Http4s extends FrameworkBackendId
   case object Sharaf extends FrameworkBackendId
+  case object Ekser extends FrameworkBackendId
 
-  val all: List[FrameworkBackendId] = List(NoFramework, Http4s, Sharaf)
+  val all: List[FrameworkBackendId] = List(NoFramework, Http4s, Sharaf, Ekser)
 
   def fromString(s: String): FrameworkBackendId = s.toLowerCase match {
     case "http4s" => Http4s
     case "sharaf" => Sharaf
+    case "ekser"  => Ekser
     case "none"   => NoFramework
-    case _ =>
+    case _        =>
       throw new RuntimeException(
-        s"Unknown framework backend '${s}'. Available framework backends: 'http4s', 'sharaf', 'none'"
+        s"Unknown framework backend '${s}'. Available framework backends: 'http4s', 'sharaf', 'ekser', 'none'"
       )
   }
 }
@@ -81,9 +84,22 @@ object FrameworkBackend {
     }
   }
 
+  /** JSON-RPC servers for OpenRPC input, see https://github.com/sake92/ekser */
+  val ekser: FrameworkBackend = new FrameworkBackend {
+    override val id: FrameworkBackendId = FrameworkBackendId.Ekser
+    override val supportedModelIds: Set[ModelBackendId] = Set(ModelBackendId.Tupson)
+    override def generator(
+        config: OpenApiWriter.Config,
+        openapiDefinition: OpenApiDefinition,
+        modelContract: ModelContract
+    ): OpenApiGenerator =
+      new EkserServerGenerator(config, openapiDefinition)
+  }
+
   val byId: Map[FrameworkBackendId, FrameworkBackend] = Map(
     FrameworkBackendId.NoFramework -> none,
     FrameworkBackendId.Http4s -> http4s,
-    FrameworkBackendId.Sharaf -> sharaf
+    FrameworkBackendId.Sharaf -> sharaf,
+    FrameworkBackendId.Ekser -> ekser
   )
 }
