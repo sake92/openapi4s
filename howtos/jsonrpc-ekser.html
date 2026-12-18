@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Generate Ekser JSON-RPC servers and clients with Tupson models from an OpenRPC document">
+  <title>Generate a JSON-RPC server and client from OpenRPC | OpenAPI4s Documentation</title>
+  <link rel="icon" href="https://sake92.github.io/openapi4s/images/favicon.svg" type="image/svg+xml">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/openapi4s/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/openapi4s/">OpenAPI4s Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/openapi4s/tutorials">Tutorials</a> <a href="https://sake92.github.io/openapi4s/howtos">How-Tos</a> <a href="https://sake92.github.io/openapi4s/reference">Reference</a> <a href="https://sake92.github.io/openapi4s/explanation">Explanation</a>
+    </div>
+    <form action="https://sake92.github.io/openapi4s/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="generate-a-json-rpc-server-and-client-from-openrpc">Generate a JSON-RPC server and client from OpenRPC<a href="#generate-a-json-rpc-server-and-client-from-openrpc" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p><a href="https://spec.open-rpc.org/">OpenRPC</a> describes JSON-RPC 2.0 APIs the way OpenAPI describes HTTP APIs. From an OpenRPC document, OpenAPI4s generates Tupson models, plus servers and clients for <a href="https://github.com/sake92/ekser">Ekser</a>, a JSON-RPC framework in the style of Sharaf. The input is detected by the document's top-level <code>openrpc</code> field:</p>
+     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+  -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
+  --framework ekser \
+  --client ekser \
+  --url petstore-openrpc.json \
+  --basePackage com.example.pets
+</code></pre>
+     <p>The generated code looks like the <a href="https://sake92.github.io/openapi4s/howtos/sharaf-server.html">Sharaf</a> and <a href="https://sake92.github.io/openapi4s/tutorials/http-client.html">sttp</a> code. Methods are grouped by their first tag, <code>models</code> holds the schemas, and regeneration merges into your edits.</p>
+     <h2 id="servers">Servers<a href="#servers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>servers/&lt;Tag&gt;Server</code> has one <code>case</code> per method. The method's params are decoded into a local <code>case class Params</code>, like Sharaf's <code>QP</code>. Params sent by name and by position both work, because the fields keep the spec's order:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PetsServer</span> </span>{
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">routes</span> </span>= <span class="hljs-type">RpcRoutes</span> {
+    <span class="hljs-keyword">case</span> <span class="hljs-string">"list_pets"</span> =&gt;
+      <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Params</span>(<span class="hljs-params">limit: <span class="hljs-type">Option</span>[<span class="hljs-type">Int</span>] = <span class="hljs-type">None</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+      <span class="hljs-keyword">val</span> params = <span class="hljs-type">RpcContext</span>.current.paramsAs[<span class="hljs-type">Params</span>]
+      <span class="hljs-keyword">throw</span> <span class="hljs-type">RpcException</span>(<span class="hljs-type">RpcError</span>.notImplemented(<span class="hljs-string">"TODO: return Seq[Pet]"</span>))
+    <span class="hljs-keyword">case</span> <span class="hljs-string">"get_pet"</span> =&gt;
+      <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Params</span>(<span class="hljs-params">petId: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+      <span class="hljs-keyword">val</span> params = <span class="hljs-type">RpcContext</span>.current.paramsAs[<span class="hljs-type">Params</span>]
+      <span class="hljs-keyword">throw</span> <span class="hljs-type">RpcException</span>(<span class="hljs-type">RpcError</span>.notImplemented(<span class="hljs-string">"TODO: return Pet"</span>))
+  }
+}
+</code></pre>
+     <p>Replace each <code>notImplemented</code> with your implementation. Return the result with <code>RpcResult(value)</code>, and throw <code>RpcException</code> to answer with an error:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes">    <span class="hljs-keyword">case</span> <span class="hljs-string">"get_pet"</span> =&gt;
+      <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Params</span>(<span class="hljs-params">petId: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+      <span class="hljs-keyword">val</span> params = <span class="hljs-type">RpcContext</span>.current.paramsAs[<span class="hljs-type">Params</span>]
+      <span class="hljs-type">Option</span>(pets.get(params.petId)) <span class="hljs-keyword">match</span>
+        <span class="hljs-keyword">case</span> <span class="hljs-type">Some</span>(pet) =&gt; <span class="hljs-type">RpcResult</span>(pet)
+        <span class="hljs-keyword">case</span> <span class="hljs-type">None</span>      =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-type">RpcException</span>(<span class="hljs-type">Errors</span>.petNotFound)
+</code></pre>
+     <p>Missing, unknown or mistyped params get <code>-32602 Invalid params</code> before your code runs. A param that may be left out gets its schema <code>default</code>, an empty collection or <code>None</code>. A method without a <code>result</code> is a notification; return <code>Json.Null</code> from it. The errors the spec declares become constants in <code>Errors</code>.</p>
+     <p>Serve the routes on any Ekser transport. To serve several tags, merge their routes:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.<span class="hljs-type">Path</span>
+<span class="hljs-keyword">import</span> ba.sake.ekser.*
+<span class="hljs-keyword">import</span> com.example.pets.servers.{<span class="hljs-type">PetsServer</span>, <span class="hljs-type">StoreServer</span>}
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">server</span></span>(): <span class="hljs-type">Unit</span> = {
+  <span class="hljs-keyword">val</span> handler = <span class="hljs-type">RpcHandler</span>(<span class="hljs-type">RpcRoutes</span>.merge(<span class="hljs-type">Seq</span>(<span class="hljs-type">PetsServer</span>().routes, <span class="hljs-type">StoreServer</span>().routes)))
+  <span class="hljs-type">UnixSocket</span>.serve(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"/tmp/pets.sock"</span>))(conn =&gt; <span class="hljs-type">Peer</span>(conn, handler))
+}
+</code></pre>
+     <h2 id="clients">Clients<a href="#clients" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>clients/&lt;Tag&gt;Client</code> has one blocking method per JSON-RPC method. It calls through any Ekser <code>RpcClient</code>: a <code>Peer</code> on a Unix socket, TCP or stdio, or an <code>SttpRpcClient</code> over HTTP.</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.<span class="hljs-type">Path</span>
+<span class="hljs-keyword">import</span> ba.sake.ekser.*
+<span class="hljs-keyword">import</span> com.example.pets.clients.<span class="hljs-type">PetsClient</span>
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">client</span></span>(): <span class="hljs-type">Unit</span> = {
+  <span class="hljs-keyword">val</span> peer = <span class="hljs-type">Peer</span>(<span class="hljs-type">UnixSocket</span>.connect(<span class="hljs-type">Path</span>.of(<span class="hljs-string">"/tmp/pets.sock"</span>)))
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">val</span> pets = <span class="hljs-type">PetsClient</span>(peer)
+    println(pets.getPet(<span class="hljs-number">1</span>))
+    println(pets.listPets(limit = <span class="hljs-type">Some</span>(<span class="hljs-number">10</span>)))
+  } <span class="hljs-keyword">finally</span> peer.close()
+}
+</code></pre>
+     <p>A param that may be left out is <code>None</code> by default, and is then left out of the request. Params are sent by name, unless the method's <code>paramStructure</code> is <code>by-position</code>. An error response throws <code>RpcException</code>, with the error's code, message and data in <code>e.error</code>. A notification method sends with <code>rpc.notify</code> and returns as soon as the notification is sent.</p>
+     <h2 id="dependencies">Dependencies<a href="#dependencies" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">repository</span> <span class="hljs-string">https://central.sonatype.com/repository/maven-snapshots/</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::ekser-core:0.1.0-SNAPSHOT</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.36.0</span>
+</code></pre>
+     <p>Ekser isn't released yet, so it comes from the snapshot repository.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/openapi4s/howtos/sharaf-server.html">⬅️ Generate a Sharaf server</a> <span></span> <span></span>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#generate-a-json-rpc-server-and-client-from-openrpc">Generate a JSON-RPC server and client from OpenRPC</a>
+         <ul>
+          <li><a href="#servers">Servers</a></li>
+          <li><a href="#clients">Clients</a></li>
+          <li><a href="#dependencies">Dependencies</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <footer class="pico container site-footer">
+   <span><strong>OpenAPI4s</strong> — contract-first Scala 3 code generation</span> <a href="https://github.com/sake92/openapi4s">GitHub</a>
+  </footer>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/openapi4s/scripts/code-copy.js"></script>
+ </body>
+</html>

@@ -39,7 +39,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="backends-and-dependencies">Backends and dependencies<a href="#backends-and-dependencies" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Choose one model backend, an optional server backend, an optional validation backend and an optional client backend.</p>
+     <p>Choose one model backend, an optional server backend, an optional validation backend and an optional client backend. OpenAPI documents use the HTTP backends; OpenRPC documents use Ekser.</p>
      <table>
       <thead>
        <tr>
@@ -57,7 +57,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td>Models</td>
         <td><code>tupson</code></td>
-        <td>Sharaf, sttp and Validson</td>
+        <td>Sharaf, sttp, Ekser and Validson</td>
        </tr>
        <tr>
         <td>Server</td>
@@ -68,6 +68,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Server</td>
         <td><code>sharaf</code></td>
         <td>Use with Tupson models</td>
+       </tr>
+       <tr>
+        <td>Server</td>
+        <td><code>ekser</code></td>
+        <td>OpenRPC input, with Tupson models</td>
        </tr>
        <tr>
         <td>Validation</td>
@@ -83,6 +88,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Client</td>
         <td><code>sttp</code></td>
         <td>Use with Circe or Tupson models</td>
+       </tr>
+       <tr>
+        <td>Client</td>
+        <td><code>ekser</code></td>
+        <td>OpenRPC input, with Tupson models</td>
        </tr>
       </tbody>
      </table>
@@ -110,6 +120,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td>http4s routes</td>
         <td><code>org.http4s::http4s-dsl:0.23.38</code>, <code>org.http4s::http4s-circe:0.23.38</code>, plus a server such as <code>http4s-ember-server</code></td>
+       </tr>
+       <tr>
+        <td>Ekser servers and clients</td>
+        <td><code>ba.sake::ekser-core:0.1.0-SNAPSHOT</code>, from <code>https://central.sonatype.com/repository/maven-snapshots/</code></td>
        </tr>
        <tr>
         <td>Validson validation</td>

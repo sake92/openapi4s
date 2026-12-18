@@ -62,7 +62,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>--framework</code></td>
         <td>none</td>
-        <td>Server backend: <code>http4s</code> or <code>sharaf</code></td>
+        <td>Server backend: <code>http4s</code> or <code>sharaf</code>; <code>ekser</code> for OpenRPC</td>
        </tr>
        <tr>
         <td><code>--validation</code></td>
@@ -72,7 +72,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>--client</code></td>
         <td>none</td>
-        <td>Client backend: <code>sttp</code></td>
+        <td>Client backend: <code>sttp</code>; <code>ekser</code> for OpenRPC</td>
        </tr>
        <tr>
         <td><code>--tags</code></td>
@@ -102,7 +102,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>--url</code></td>
         <td><code>openapi.json</code></td>
-        <td>OpenAPI URL/path, JSON Schema HTTP(S) URL, file, or directory</td>
+        <td>OpenAPI or OpenRPC URL/path, JSON Schema HTTP(S) URL, file, or directory</td>
        </tr>
        <tr>
         <td><code>--baseFolder</code></td>
@@ -148,9 +148,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td><code>--framework sharaf</code></td>
        </tr>
        <tr>
+        <td><code>servers</code></td>
+        <td>One <code>&lt;Tag&gt;Server</code> class per tag, plus <code>Errors.scala</code> when the document declares errors</td>
+        <td><code>--framework ekser</code></td>
+       </tr>
+       <tr>
         <td><code>clients</code></td>
-        <td>One <code>&lt;Tag&gt;Client</code> class per tag, plus <code>Servers.scala</code> when the document has <code>servers</code></td>
-        <td><code>--client sttp</code></td>
+        <td>One <code>&lt;Tag&gt;Client</code> class per tag, plus <code>Servers.scala</code> when the document has <code>servers</code> (and <code>Errors.scala</code> with Ekser)</td>
+        <td><code>--client sttp</code> or <code>--client ekser</code></td>
        </tr>
       </tbody>
      </table>

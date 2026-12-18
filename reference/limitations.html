@@ -42,6 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <ul>
       <li>Payloads are <strong>JSON only</strong>.</li>
       <li><strong>JSON Schema input generates models only.</strong> It can be one <code>.json</code> file, a directory of schemas, or a single HTTP(S) URL. Remote schemas are fetched <strong>without authentication</strong>, references are resolved against the document URL (<strong>not <code>$id</code></strong>), and they can only reference other HTTP(S) schemas.</li>
+      <li><strong>OpenRPC input</strong> supports only local <code>$ref</code>s (<code>#/...</code>), and its servers and clients only with Tupson models. OpenRPC has no way to describe server-to-client methods, so those are not generated.</li>
       <li><strong>Regeneration is additive.</strong> It never deletes Scala code, so you clean up after removals and renames in the contract yourself.</li>
       <li>http4s <strong>path parameters are bound as <code>String</code></strong>. Parse them in the route body.</li>
       <li>http4s query parameters use typed DSL matchers. Types without a built-in decoder, such as UUIDs, dates and named enums, get one explicit <strong><code>given QueryParamDecoder[T] = ???</code></strong> for you to implement.</li>
