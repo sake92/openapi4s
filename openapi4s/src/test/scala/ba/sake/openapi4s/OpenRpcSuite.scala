@@ -10,7 +10,7 @@ class OpenRpcSuite extends munit.FunSuite {
   override def munitTimeout: Duration = Duration(10, "min")
 
   private val featuresUrl = TestUtils.getResourceUrl("openrpc_features.json")
-  private val ekserDeps = Seq("ba.sake::ekser-core:0.1.0-SNAPSHOT", "ba.sake::tupson:0.36.0")
+  private val ekserDeps = Seq("ba.sake::ekser-core:0.1.0-SNAPSHOT", "ba.sake::tupson:0.37.0")
   private val snapshots = Seq("https://central.sonatype.com/repository/maven-snapshots/")
 
   test("parses methods, params, results, tags and errors") {

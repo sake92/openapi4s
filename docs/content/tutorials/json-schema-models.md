@@ -83,7 +83,7 @@ Save this as `project.scala`:
 
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::tupson:0.36.0
+//> using dep ba.sake::tupson:0.37.0
 //> using dep ba.sake::validson:0.20.0
 ```
 

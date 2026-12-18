@@ -2,7 +2,7 @@
 # Generates Scala from the official OpenRPC examples, checks it compiles, then runs the end-to-end demo.
 set -euo pipefail
 cd "$(dirname "$0")"
-TUPSON="--dep ba.sake::tupson:0.36.0"
+TUPSON="--dep ba.sake::tupson:0.37.0"
 SPECS="petstore:petstore-openrpc simplemath:simple-math-openrpc petstorebyname:params-by-name-petstore-openrpc petstoreexpanded:petstore-expanded-openrpc"
 
 gen() { scala-cli run gen --server=false -q -- "$@" 2>/dev/null; }

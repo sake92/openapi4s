@@ -15,7 +15,7 @@ class GithubCompilationSuite extends munit.FunSuite {
     CompilationTestUtils.compileGenerated(
       baseFolder.resolve("com/example/github"),
       scalaVersion = "3.9.0",
-      dependencies = Seq("ba.sake::tupson:0.36.0", "ba.sake::validson:0.20.0")
+      dependencies = Seq("ba.sake::tupson:0.37.0", "ba.sake::validson:0.20.0")
     )
   }
 

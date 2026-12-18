@@ -39,7 +39,7 @@ class AdditionalPropertiesSuite extends munit.FunSuite {
     CompilationTestUtils.runGenerated(
       folder,
       "3.9.0",
-      Seq("ba.sake::tupson:0.36.0"),
+      Seq("ba.sake::tupson:0.37.0"),
       "AdditionalPropertiesCheck"
     )
   }
