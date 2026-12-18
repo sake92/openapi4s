@@ -15,7 +15,7 @@ object ValidationBackendId {
     case "none"     => None
     case "iron"     => Iron
     case "validson" => Validson
-    case _ =>
+    case _          =>
       throw new RuntimeException(
         s"Unknown validation backend '${s}'. Available validation backends: 'none', 'iron', 'validson'"
       )

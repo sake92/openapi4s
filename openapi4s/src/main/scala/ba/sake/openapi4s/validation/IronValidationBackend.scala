@@ -17,7 +17,13 @@ object IronValidationBackend extends ValidationBackend {
   ): (Seq[GeneratedFileSource], Map[String, Map[String, String]]) = {
 
     // --- Pass 1: collect all constrained properties ---
-    case class PropEntry(schemaName: String, propName: String, baseType: String, constraintKey: String, schemaDef: SchemaDefinition)
+    case class PropEntry(
+        schemaName: String,
+        propName: String,
+        baseType: String,
+        constraintKey: String,
+        schemaDef: SchemaDefinition
+    )
 
     val allEntries: List[PropEntry] = openApiDefinition.namedSchemaDefinitions.defs.flatMap { namedSchemaDef =>
       val schemaName = namedSchemaDef.name.capitalize
@@ -118,7 +124,13 @@ object IronValidationBackend extends ValidationBackend {
       else Some(("Long", buildNumericConstraintKey("Long", int64.minimum, int64.maximum)))
     case num32: SchemaDefinition.Num32 =>
       if (num32.minimum.isEmpty && num32.maximum.isEmpty) None
-      else Some(("Float", buildNumericDoubleConstraintKey("Float", num32.minimum.map(_.toDouble), num32.maximum.map(_.toDouble))))
+      else
+        Some(
+          (
+            "Float",
+            buildNumericDoubleConstraintKey("Float", num32.minimum.map(_.toDouble), num32.maximum.map(_.toDouble))
+          )
+        )
     case num64: SchemaDefinition.Num64 =>
       if (num64.minimum.isEmpty && num64.maximum.isEmpty) None
       else Some(("Double", buildNumericDoubleConstraintKey("Double", num64.minimum, num64.maximum)))

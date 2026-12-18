@@ -19,7 +19,7 @@ object ModelBackendId {
     case "circe"  => Circe
     case "tupson" => Tupson
     case "none"   => NoModel
-    case _ =>
+    case _        =>
       throw new RuntimeException(
         s"Unknown model backend '${s}'. Available model backends: 'circe', 'tupson', 'none'"
       )
@@ -55,7 +55,11 @@ object ModelBackend {
   val none: ModelBackend = new ModelBackend {
     override val id: ModelBackendId = ModelBackendId.NoModel
     override val imports: ModelImportContract = ModelImportContracts.none
-    override def generator(config: Config, openapiDefinition: OpenApiDefinition, validationTypeMap: Map[String, Map[String, String]] = Map.empty): OpenApiGenerator =
+    override def generator(
+        config: Config,
+        openapiDefinition: OpenApiDefinition,
+        validationTypeMap: Map[String, Map[String, String]] = Map.empty
+    ): OpenApiGenerator =
       new OpenApiGenerator {
         override def generate(): Seq[GeneratedFileSource] = Seq.empty
       }
@@ -64,7 +68,11 @@ object ModelBackend {
   val circe: ModelBackend = new ModelBackend {
     override val id: ModelBackendId = ModelBackendId.Circe
     override val imports: ModelImportContract = ModelImportContracts.circe
-    override def generator(config: Config, openapiDefinition: OpenApiDefinition, validationTypeMap: Map[String, Map[String, String]] = Map.empty): OpenApiGenerator =
+    override def generator(
+        config: Config,
+        openapiDefinition: OpenApiDefinition,
+        validationTypeMap: Map[String, Map[String, String]] = Map.empty
+    ): OpenApiGenerator =
       new CirceModelGenerator(config, openapiDefinition, validationTypeMap)
 
   }
@@ -72,7 +80,11 @@ object ModelBackend {
   val tupson: ModelBackend = new ModelBackend {
     override val id: ModelBackendId = ModelBackendId.Tupson
     override val imports: ModelImportContract = ModelImportContracts.tupson
-    override def generator(config: Config, openapiDefinition: OpenApiDefinition, validationTypeMap: Map[String, Map[String, String]] = Map.empty): OpenApiGenerator =
+    override def generator(
+        config: Config,
+        openapiDefinition: OpenApiDefinition,
+        validationTypeMap: Map[String, Map[String, String]] = Map.empty
+    ): OpenApiGenerator =
       new TupsonModelGenerator(config, openapiDefinition)
   }
 
