@@ -48,7 +48,7 @@ Start the server with `ExceptionMapper.json`, which turns parse and validation f
 
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 
 import ba.sake.sharaf.*
 import ba.sake.sharaf.potateh.PotatehSharafServer

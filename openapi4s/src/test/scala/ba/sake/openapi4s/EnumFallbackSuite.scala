@@ -56,7 +56,7 @@ class EnumFallbackSuite extends munit.FunSuite {
     CompilationTestUtils.compileGenerated(
       folder,
       "3.9.0",
-      Seq("ba.sake::sharaf-potateh:0.25.0", "ba.sake::tupson:0.37.0")
+      Seq("ba.sake::sharaf-potateh:0.26.0", "ba.sake::tupson:0.37.0")
     )
   }
 

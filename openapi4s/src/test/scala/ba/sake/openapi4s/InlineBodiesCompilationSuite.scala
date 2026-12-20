@@ -74,7 +74,7 @@ class InlineBodiesCompilationSuite extends munit.FunSuite {
       baseFolder.resolve("inlinebodies"),
       scalaVersion = "3.9.0",
       dependencies = Seq(
-        "ba.sake::sharaf-potateh:0.25.0",
+        "ba.sake::sharaf-potateh:0.26.0",
         "ba.sake::tupson:0.37.0",
         "ba.sake::validson:0.20.0"
       )

@@ -10,8 +10,7 @@ class OpenRpcSuite extends munit.FunSuite {
   override def munitTimeout: Duration = Duration(10, "min")
 
   private val featuresUrl = TestUtils.getResourceUrl("openrpc_features.json")
-  private val ekserDeps = Seq("ba.sake::ekser-core:0.1.0-SNAPSHOT", "ba.sake::tupson:0.37.0")
-  private val snapshots = Seq("https://central.sonatype.com/repository/maven-snapshots/")
+  private val ekserDeps = Seq("ba.sake::ekser-core:0.1.0", "ba.sake::tupson:0.37.0")
 
   test("parses methods, params, results, tags and errors") {
     val definition = OpenApiDefinition.parseInput(featuresUrl).definition
@@ -123,7 +122,7 @@ class OpenRpcSuite extends munit.FunSuite {
     val folder = Files.createTempDirectory("openapi4s-openrpc-features")
     OpenApiWriter(OpenApiWriter.Config(featuresUrl, folder, "features", "tupson", "ekser", client = "ekser")).write()
     copyResource("/openrpc_features_check.scala", folder.resolve("OpenRpcFeaturesCheck.scala"))
-    CompilationTestUtils.runGenerated(folder, "3.9.0", ekserDeps, "OpenRpcFeaturesCheck", snapshots)
+    CompilationTestUtils.runGenerated(folder, "3.9.0", ekserDeps, "OpenRpcFeaturesCheck")
   }
 
   test("the official OpenRPC examples compile") {
@@ -140,7 +139,7 @@ class OpenRpcSuite extends munit.FunSuite {
         )
       ).write()
     }
-    CompilationTestUtils.compileGenerated(folder, "3.9.0", ekserDeps, snapshots)
+    CompilationTestUtils.compileGenerated(folder, "3.9.0", ekserDeps)
   }
 
   private def copyResource(resource: String, target: Path): Unit = {

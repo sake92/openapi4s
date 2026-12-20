@@ -88,9 +88,7 @@ A param that may be left out is `None` by default, and is then left out of the r
 ## Dependencies
 
 ```scala
-//> using repository https://central.sonatype.com/repository/maven-snapshots/
-//> using dep ba.sake::ekser-core:0.1.0-SNAPSHOT
+//> using dep ba.sake::ekser-core:0.1.0
 //> using dep ba.sake::tupson:0.37.0
 ```
 
-Ekser isn't released yet, so it comes from the snapshot repository.

@@ -60,7 +60,7 @@ class EnumParamsCompilationSuite extends munit.FunSuite {
     CompilationTestUtils.compileGenerated(
       baseFolder.resolve("enumparams"),
       scalaVersion = "3.9.0",
-      dependencies = Seq("ba.sake::sharaf-potateh:0.25.0", "ba.sake::tupson:0.37.0", "ba.sake::validson:0.20.0")
+      dependencies = Seq("ba.sake::sharaf-potateh:0.26.0", "ba.sake::tupson:0.37.0", "ba.sake::validson:0.20.0")
     )
   }
 
