@@ -99,11 +99,9 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>A param that may be left out is <code>None</code> by default, and is then left out of the request. Params are sent by name, unless the method's <code>paramStructure</code> is <code>by-position</code>. An error response throws <code>RpcException</code>, with the error's code, message and data in <code>e.error</code>. A notification method sends with <code>rpc.notify</code> and returns as soon as the notification is sent.</p>
      <h2 id="dependencies">Dependencies<a href="#dependencies" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">repository</span> <span class="hljs-string">https://central.sonatype.com/repository/maven-snapshots/</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::ekser-core:0.1.0-SNAPSHOT</span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::ekser-core:0.1.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.37.0</span>
 </code></pre>
-     <p>Ekser isn't released yet, so it comes from the snapshot repository.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/openapi4s/howtos/sharaf-server.html">⬅️ Generate a Sharaf server</a> <span></span> <span></span>
      </div>
