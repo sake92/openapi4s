@@ -35,7 +35,7 @@ class SttpClientCompilationSuite extends munit.FunSuite {
         "com.softwaremill.sttp.client4::core:4.1.0",
         "ba.sake::tupson:0.37.0",
         "ba.sake::tupson-sttp:0.37.0",
-        "ba.sake::validson:0.20.0"
+        "ba.sake::validson:0.24.0"
       )
     )
   }

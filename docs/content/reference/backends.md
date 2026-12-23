@@ -28,7 +28,7 @@ Generated-code compilation is tested on Scala 3.9.0.
 | Sharaf controllers | `ba.sake::sharaf-potateh:0.26.0` |
 | http4s routes | `org.http4s::http4s-dsl:0.23.38`, `org.http4s::http4s-circe:0.23.38`, plus a server such as `http4s-ember-server` |
 | Ekser servers and clients | `ba.sake::ekser-core:0.1.0` |
-| Validson validation | `ba.sake::validson:0.20.0` |
+| Validson validation | `ba.sake::validson:0.24.0` |
 | Iron validation | `io.github.iltotore::iron:3.4.1`, `iron-circe:3.4.1` |
 | sttp clients | `com.softwaremill.sttp.client4::core:4.1.0`, plus `com.softwaremill.sttp.client4::circe:4.1.0` (Circe) or `ba.sake::tupson-sttp:0.37.0` (Tupson) |
 

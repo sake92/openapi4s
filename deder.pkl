@@ -43,7 +43,7 @@ local const generatorModules = new CreateScalaModules {
   template = (baseModule) {
     deps {
       "ba.sake::regenesca:0.10.2-SNAPSHOT"
-      "io.swagger.parser.v3:swagger-parser:2.1.48"
+      "io.swagger.parser.v3:swagger-parser:2.1.49"
       "org.apache.commons:commons-text:1.15.0"
       "com.typesafe.scala-logging::scala-logging:3.9.6"
     }
@@ -58,7 +58,7 @@ local const generatorModules = new CreateScalaModules {
     maxTestForks = 1
     testParallelism = 1
     deps {
-      "org.scalameta::munit:1.3.6"
+      "org.scalameta::munit:1.3.7"
       "org.slf4j:slf4j-simple:2.0.20"
     }
   }
@@ -81,7 +81,7 @@ local const cliModules = new CreateScalaModules {
     }
   }
   testTemplate = (template.asTest()) {
-    deps { "org.scalameta::munit:1.3.6" }
+    deps { "org.scalameta::munit:1.3.7" }
   }
 }.get
 
