@@ -42,7 +42,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>In this tutorial you turn two JSON Schema files into Scala 3 case classes, then use them to parse, write and validate JSON. You need <a href="https://get-coursier.io">Coursier</a> (<code>cs</code>) and <a href="https://scala-cli.virtuslab.org">Scala CLI</a>.</p>
      <h2 id="1-set-up-the-generator">1. Set up the generator<a href="#1-set-up-the-generator" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Define a shell alias for the OpenAPI4s CLI. The later tutorials use it too:</p>
-     <pre><code class="language-shell hljs" data-highlighted="yes">alias openapi4s='cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
+     <pre><code class="language-shell hljs" data-highlighted="yes">alias openapi4s='cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
 </code></pre>
      <h2 id="2-write-the-schemas">2. Write the schemas<a href="#2-write-the-schemas" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Create an empty project folder with a <code>schemas</code> folder inside it. Save this as <code>schemas/person.json</code>:</p>

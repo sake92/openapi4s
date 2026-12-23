@@ -41,7 +41,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="generate-an-http-client">Generate an HTTP client<a href="#generate-an-http-client" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>In this tutorial you write a small OpenAPI document for a pets API, generate Circe models and an <a href="https://sttp.softwaremill.com">sttp</a> client from it, and call the client. The next tutorial implements the server for the same API.</p>
      <p>If you haven't done the <a href="https://sake92.github.io/openapi4s/tutorials/json-schema-models.html">JSON Schema tutorial</a>, define the CLI alias first:</p>
-     <pre><code class="language-shell hljs" data-highlighted="yes">alias openapi4s='cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
+     <pre><code class="language-shell hljs" data-highlighted="yes">alias openapi4s='cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
 </code></pre>
      <h2 id="1-write-the-contract">1. Write the contract<a href="#1-write-the-contract" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>In an empty folder, save this as <code>openapi.yaml</code>:</p>

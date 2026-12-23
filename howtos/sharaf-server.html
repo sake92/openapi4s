@@ -40,7 +40,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="generate-a-sharaf-server">Generate a Sharaf server<a href="#generate-a-sharaf-server" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p><a href="https://sake92.github.io/sharaf">Sharaf</a> servers use Tupson models, the default model backend. Add <code>--validation validson</code> so request bodies are validated against the contract's constraints:</p>
-     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+     <pre><code class="language-shell hljs" data-highlighted="yes">cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
   --framework sharaf \
   --validation validson \
