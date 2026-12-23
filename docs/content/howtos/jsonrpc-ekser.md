@@ -9,7 +9,7 @@ description: Generate Ekser JSON-RPC servers and clients with Tupson models from
 [OpenRPC](https://spec.open-rpc.org/) describes JSON-RPC 2.0 APIs the way OpenAPI describes HTTP APIs. From an OpenRPC document, OpenAPI4s generates Tupson models, plus servers and clients for [Ekser](https://github.com/sake92/ekser), a JSON-RPC framework in the style of Sharaf. The input is detected by the document's top-level `openrpc` field:
 
 ```shell
-cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
   --framework ekser \
   --client ekser \

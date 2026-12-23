@@ -9,7 +9,7 @@ description: Generate Sharaf controllers with Tupson models and Validson validat
 [Sharaf](https://sake92.github.io/sharaf) servers use Tupson models, the default model backend. Add `--validation validson` so request bodies are validated against the contract's constraints:
 
 ```shell
-cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
   --framework sharaf \
   --validation validson \

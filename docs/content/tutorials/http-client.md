@@ -11,7 +11,7 @@ In this tutorial you write a small OpenAPI document for a pets API, generate Cir
 If you haven't done the [JSON Schema tutorial](/tutorials/json-schema-models.html), define the CLI alias first:
 
 ```shell
-alias openapi4s='cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
+alias openapi4s='cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
 ```
 
 ## 1. Write the contract

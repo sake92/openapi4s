@@ -18,7 +18,7 @@ Without a validation backend, models carry the contract's types but not its cons
 Add `--validation iron` to the http4s command:
 
 ```shell
-cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
   --models circe \
   --framework http4s \

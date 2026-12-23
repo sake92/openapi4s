@@ -9,7 +9,7 @@ description: Use operation tags to generate only the clients, routes and models 
 Large public APIs such as GitHub or Jira have hundreds of operations. Select the ones you need by their OpenAPI `tags`:
 
 ```shell
-cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
   --models circe \
   --client sttp \

@@ -14,7 +14,7 @@ You need [Coursier](https://get-coursier.io) (`cs`) and [Scala CLI](https://scal
 Define a shell alias for the OpenAPI4s CLI. The later tutorials use it too:
 
 ```shell
-alias openapi4s='cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
+alias openapi4s='cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 -M ba.sake.openapi4s.cli.OpenApi4sMain --'
 ```
 
 ## 2. Write the schemas

@@ -8,7 +8,7 @@ description: OpenAPI4s command-line options
 All runs generate models. Add `--framework` for a server or `--client` for a client.
 
 ```shell
-cs launch --scala-version 2.13.16 ba.sake::openapi4s-cli:0.10.0 \
+cs launch --scala-version 2.13.18 ba.sake::openapi4s-cli:0.11.0 \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- \
   --models circe --framework http4s --client sttp \
   --url openapi.yaml --basePackage com.example.api
@@ -54,7 +54,7 @@ Running the command again merges changes into the existing files instead of over
 Set `SNAPSHOT_VERSION` to the version reported by the main-branch CI job, then launch it from the Maven snapshots repository.
 
 ```shell
-cs launch --scala-version 2.13.16 \
+cs launch --scala-version 2.13.18 \
   -r https://central.sonatype.com/repository/maven-snapshots \
   "ba.sake::openapi4s-cli:${SNAPSHOT_VERSION}" \
   -M ba.sake.openapi4s.cli.OpenApi4sMain -- --help
